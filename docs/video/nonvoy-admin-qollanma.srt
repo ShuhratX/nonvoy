@@ -1,0 +1,327 @@
+1
+00:00:00,300 --> 00:00:01,519
+Assalomu alaykum!
+
+2
+00:00:01,519 --> 00:00:08,978
+Bu videoda Nonvoy dasturidan korxona admini sifatida qanday foydalanishni bosqichma-bosqich ko‘rsatamiz.
+
+3
+00:00:08,978 --> 00:00:18,230
+Nonvoy — nonvoyxona uchun xamir jarayonlari, tannarx, sotuv, kassa, ish haqi, mijoz va ta’minotchi qarzlarini yuritadigan dastur.
+
+4
+00:00:19,430 --> 00:00:26,225
+Dasturga kirish uchun telefon raqamingiz va PIN kodingizni kiriting, so‘ng Kirish tugmasini bosing.
+
+5
+00:00:26,225 --> 00:00:29,657
+Korxona admini hisobini asosiy admin ochib beradi.
+
+6
+00:00:29,657 --> 00:00:34,530
+PIN kod besh marta noto‘g‘ri terilsa, besh daqiqa kutish kerak bo‘ladi.
+
+7
+00:00:35,730 --> 00:00:38,494
+Kirgandan so‘ng asosiy sahifa ochiladi.
+
+8
+00:00:38,494 --> 00:00:42,462
+Yuqorida bugungi sof foyda, tushum va tannarx ko‘rinadi.
+
+9
+00:00:42,462 --> 00:00:47,777
+Undan pastda sotilgan non, sotuvda qolgan non va jarayondagi xamirlar soni.
+
+10
+00:00:47,777 --> 00:00:55,714
+Jarayonlar oqimida har bir bosqichda nechta xamir turgani ko‘rinadi, kartochkani bossangiz shu bo‘limga o‘tasiz.
+
+11
+00:00:55,714 --> 00:01:01,100
+Pastdagi menyu orqali Xamirlar, Sotuv, Kassa va boshqa bo‘limlarga o‘tiladi.
+
+12
+00:01:02,300 --> 00:01:05,628
+Ishni boshlashdan oldin sozlamalarni to‘g‘rilang.
+
+13
+00:01:05,628 --> 00:01:09,568
+Yuqori o‘ng burchakdagi tishli g‘ildirak belgisini bosing.
+
+14
+00:01:09,568 --> 00:01:16,700
+Bu yerda korxona nomi, vositachi orqali sotuv va qarzga sotish bo‘limlarini yoqish yoki o‘chirish mumkin.
+
+15
+00:01:16,700 --> 00:01:25,123
+Kassaning boshlang‘ich qoldig‘ini, bir kilogramm un uchun issiqlik va bir dona non uchun gaz yoki o‘tin xarajatini kiriting.
+
+16
+00:01:25,123 --> 00:01:27,840
+Bu raqamlar tannarx hisobiga qo‘shiladi.
+
+17
+00:01:29,040 --> 00:01:33,905
+Narxlar tugmasi orqali har bir non turining sotuv narxini belgilaysiz.
+
+18
+00:01:33,905 --> 00:01:39,049
+Narx yonida tannarx va bitta nondan qancha foyda qolishi darhol ko‘rinadi.
+
+19
+00:01:39,049 --> 00:01:41,898
+Yangi narx keyingi savdolarga qo‘llanadi.
+
+20
+00:01:41,898 --> 00:01:45,513
+Shu oynaning pastida yangi non turi qo‘shish mumkin.
+
+21
+00:01:45,513 --> 00:01:54,687
+Retsept havolasini bossangiz, bir kilogramm un uchun qancha xomashyo ketishi va bir kilogramm undan nechta non chiqishini kiritasiz.
+
+22
+00:01:54,687 --> 00:01:59,900
+Yangi xamir qorilganda xomashyo shu retsept bo‘yicha avtomatik hisoblanadi.
+
+23
+00:02:01,100 --> 00:02:03,707
+Xodimlar Kassa bo‘limida joylashgan.
+
+24
+00:02:03,707 --> 00:02:10,513
+Yangi xodim havolasini bosib, ism familiyasini, rolini va har bir xamir uchun haqini kiriting.
+
+25
+00:02:10,513 --> 00:02:14,133
+Rollar: xamirchi, zuvalachi, yopuvchi va sotuvchi.
+
+26
+00:02:14,133 --> 00:02:19,781
+Telefon raqam va PIN kod bersangiz, xodim o‘z telefonidan dasturga kira oladi.
+
+27
+00:02:19,781 --> 00:02:26,587
+Xodim kartochkasini ochib, uning shu oydagi xamirlari, olgan puli va umumiy hisobini ko‘rasiz.
+
+28
+00:02:26,587 --> 00:02:31,800
+Ishdan ketgan xodimni faol emas deb belgilang — u dasturga kira olmaydi.
+
+29
+00:02:33,000 --> 00:02:34,995
+Yangi xamir tugmasini bosing.
+
+30
+00:02:34,995 --> 00:02:40,429
+Non turini, xamirda qatnashadigan ishchilarni tanlang va un miqdorini kiriting.
+
+31
+00:02:40,429 --> 00:02:47,583
+Kutilgan non soni va xamir tarkibi retsept bo‘yicha o‘zi to‘ladi, kerak bo‘lsa o‘zgartirishingiz mumkin.
+
+32
+00:02:47,583 --> 00:02:54,600
+Xamir qorildi tugmasini bosganingizda xamir birinchi bosqichga yoziladi va xomashyo ombordan ayriladi.
+
+33
+00:02:55,800 --> 00:02:59,392
+Xamirlar bo‘limida barcha xamirlar ro‘yxati turadi.
+
+34
+00:02:59,392 --> 00:03:03,829
+Ularni jarayonda, sotuvda yoki yakunlangan deb saralash mumkin.
+
+35
+00:03:03,829 --> 00:03:08,971
+Xamirni ochsangiz, bir non tannarxi, sotuv narxi va bosqichlar ko‘rinadi.
+
+36
+00:03:08,971 --> 00:03:12,563
+Har bir bosqich xarajati tannarxga yig‘ilib boradi.
+
+37
+00:03:12,563 --> 00:03:18,479
+Keyingi bosqichga o‘tkazish tugmasini bosib, shu bosqich xarajatlarini tasdiqlaysiz.
+
+38
+00:03:18,479 --> 00:03:23,691
+Pishirish bosqichida brak, ya’ni kuygan yoki yaroqsiz non soni kiritiladi.
+
+39
+00:03:23,691 --> 00:03:28,340
+Odatda bosqichlarni xodimlarning o‘zi o‘z telefonidan tasdiqlaydi.
+
+40
+00:03:29,540 --> 00:03:35,965
+Agar bitta xamirdan ikki xil non qilmoqchi bo‘lsangiz, xamirni bo‘lish tugmasidan foydalaning.
+
+41
+00:03:35,965 --> 00:03:39,725
+Ajratiladigan qism foizini va yangi non turini tanlang.
+
+42
+00:03:39,725 --> 00:03:44,920
+Shu paytgacha bo‘lgan xarajat, xomashyo va ish haqi ulushga qarab bo‘linadi.
+
+43
+00:03:46,120 --> 00:03:51,731
+Pishgan xamir sahifasida nechta non pishgani, brak, sotilgani va qolgani ko‘rinadi.
+
+44
+00:03:51,731 --> 00:03:56,463
+Shu xamirdan tushgan tushum, tannarx va sof foyda alohida hisoblanadi.
+
+45
+00:03:56,463 --> 00:04:02,750
+Sotuv narxini faqat shu xamir uchun yoki shu turdagi barcha nonlar uchun o‘zgartirish mumkin.
+
+46
+00:04:03,950 --> 00:04:09,415
+Non sotish uchun pastdagi savat tugmasini yoki Non sotish tugmasini bosing.
+
+47
+00:04:09,415 --> 00:04:13,861
+Qaysi xamirdan, nechta va qanday narxda sotilganini kiriting.
+
+48
+00:04:13,861 --> 00:04:19,763
+Vositachi orqali sotilsa, vositachini tanlang — uning haqi avtomatik hisoblanadi.
+
+49
+00:04:19,763 --> 00:04:22,751
+To‘lov turida naqd yoki qarzga tanlanadi.
+
+50
+00:04:22,751 --> 00:04:28,071
+Qarzga sotilganda mijozni tanlaysiz va hozir to‘langan summani kiritasiz.
+
+51
+00:04:28,071 --> 00:04:31,860
+Esda tuting: qarzga yozilgan summa kassaga kirmaydi.
+
+52
+00:04:33,060 --> 00:04:37,964
+Sotuv bo‘limida bugungi tushum, sotilgan non soni va sof foyda turadi.
+
+53
+00:04:37,964 --> 00:04:40,206
+Pastda mijozlar qarzi bloki bor.
+
+54
+00:04:40,206 --> 00:04:47,703
+Mijozlar ro‘yxatida har bir mijozning qarzi ko‘rinadi, qarz chegarasidan oshganlar qizil bilan belgilanadi.
+
+55
+00:04:47,703 --> 00:04:53,868
+Mijoz kartochkasini ochib, uning harakatlarini ko‘rasiz va qarz to‘lovini qabul qilasiz.
+
+56
+00:04:53,868 --> 00:04:56,460
+To‘lov kassaga kirim bo‘lib yoziladi.
+
+57
+00:04:57,660 --> 00:05:03,101
+Agar vositachi orqali sotuv yoqilgan bo‘lsa, Vositachilar bo‘limi paydo bo‘ladi.
+
+58
+00:05:03,101 --> 00:05:10,515
+Bu yerda vositachilar orqali bugun qancha sotilgani, ularga to‘lanadigan haq va sizga qolgan foyda ko‘rinadi.
+
+59
+00:05:10,515 --> 00:05:14,120
+Har bir vositachining reytingi va kodi ham shu yerda.
+
+60
+00:05:15,320 --> 00:05:20,733
+Kassa bo‘limida kassadagi pul, kun boshidagi qoldiq, kirim va chiqim ko‘rinadi.
+
+61
+00:05:20,733 --> 00:05:27,928
+Ishchiga pul berish tugmasi orqali avans, oylik yoki bonus berasiz — summa ishchining hisobidan ayriladi.
+
+62
+00:05:27,928 --> 00:05:35,055
+Egasiga topshirilgan pul, ijara, kommunal to‘lovlar kabi boshqa chiqimlar alohida tugma orqali yoziladi.
+
+63
+00:05:35,055 --> 00:05:38,070
+Kassadagi puldan ko‘p summa berib bo‘lmaydi.
+
+64
+00:05:39,270 --> 00:05:45,445
+Ta’minot bo‘limida ta’minotchilarga qancha qarzdor ekanligingiz va xomashyo ombori ko‘rinadi.
+
+65
+00:05:45,445 --> 00:05:52,086
+Har bir xomashyoning qoldig‘i va taxminan necha kunga yetishi yoziladi, kam qolganlari qizil rangda.
+
+66
+00:05:52,086 --> 00:05:57,331
+Xarid tugmasini bosib, ta’minotchini, mahsulotlarni, miqdor va narxni kiriting.
+
+67
+00:05:57,331 --> 00:05:59,987
+To‘lov naqd yoki qarzga bo‘lishi mumkin.
+
+68
+00:05:59,987 --> 00:06:06,030
+Xarid narxi shu xomashyoning yangi narxi bo‘ladi va keyingi tannarx hisobiga ta’sir qiladi.
+
+69
+00:06:07,230 --> 00:06:15,025
+Ombor sahifasida sotuvga tayyor non soni, bugun yopilgan va sotilgan non, hamda tayyorlanayotgan nonlar ko‘rinadi.
+
+70
+00:06:15,025 --> 00:06:18,580
+Har bir partiyadan to‘g‘ridan-to‘g‘ri sotish mumkin.
+
+71
+00:06:19,780 --> 00:06:22,576
+Oylik hisobotni Kassa bo‘limidan ochasiz.
+
+72
+00:06:22,576 --> 00:06:26,395
+Yuqoridagi strelkalar bilan oylarni almashtirish mumkin.
+
+73
+00:06:26,395 --> 00:06:36,352
+Hisobotda oy bo‘yicha sof foyda, har bir ishchi qancha ishlab topgani va qancha olgani, oy oxirida kimga qancha to‘lanishi kerakligi ko‘rsatiladi.
+
+74
+00:06:36,352 --> 00:06:41,330
+Pastda mijozlar qarzi, ta’minotchilarga qarz va kassa harakati jamlangan.
+
+75
+00:06:42,530 --> 00:06:46,982
+Xodimlar o‘z telefonidan kirganda faqat o‘z vazifalarini ko‘radi.
+
+76
+00:06:46,982 --> 00:06:54,997
+Masalan, xamirchi yangi xamir qorish va oshirishni tasdiqlaydi, sotuvchi esa ombor, sotuv va mijozlar bilan ishlaydi.
+
+77
+00:06:54,997 --> 00:06:59,860
+Tannarx, foyda, kassa va boshqalarning ish haqi xodimlarga ko‘rinmaydi.
+
+78
+00:07:01,060 --> 00:07:02,453
+Bir nechta maslahat.
+
+79
+00:07:02,453 --> 00:07:10,947
+Dasturni telefonga o‘rnatish uchun brauzer menyusidan bosh ekranga qo‘shish bandini tanlang — u oddiy ilova kabi ochiladi.
+
+80
+00:07:10,947 --> 00:07:16,796
+Xamir bosqichlarini o‘z vaqtida tasdiqlang, shunda tannarx va ombor to‘g‘ri bo‘ladi.
+
+81
+00:07:16,796 --> 00:07:25,360
+Kun oxirida kassadagi haqiqiy pulni dasturdagi bilan solishtiring, oy oxirida esa oylik hisobot bo‘yicha ish haqini yoping.
+
+82
+00:07:25,360 --> 00:07:27,170
+E’tiboringiz uchun rahmat!
