@@ -63,7 +63,7 @@ def workers(ctx: Ctx = Depends(any_company_user)):
     db = ctx.db
     ws = db.scalars(select(User).where(User.company_id == ctx.cid, User.role.in_(STAFF_ROLES)).order_by(User.id)).all()
     if not ctx.is_admin:  # xodimlar faqat ismlarni ko'radi (xamirga ishchi belgilash uchun)
-        return [dict(id=w.id, name=w.name, role=w.role, role_name=user_out(w)["role_name"]) for w in ws if w.active]
+        return [dict(id=w.id, name=w.name, role=w.role, roles=w.role_list, role_name=user_out(w)["role_name"]) for w in ws if w.active]
     start, end = S.month_range(today().strftime("%Y-%m"))
     return [dict(**user_out(w, True), balance=S.worker_balance(db, w.id), month_count=S.dough_count(db, w.id, start, end),
                  today_paid=S.paid_to(db, w.id, today(), None)) for w in ws]
@@ -81,9 +81,13 @@ def my_ledger(ctx: Ctx = Depends(any_company_user)):
     return _ledger(ctx, ctx.user)
 
 
+StaffRole = Literal["xamirchi", "zuvalachi", "yopuvchi", "sotuvchi"]
+
+
 class WorkerIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    role: Literal["xamirchi", "zuvalachi", "yopuvchi", "sotuvchi"]
+    role: StaffRole | None = None  # eski mijozlar uchun; yangi — roles
+    roles: list[StaffRole] | None = None
     rate: int = Field(default=0, ge=0)
     phone: str = ""
     pin: str = ""
@@ -92,7 +96,8 @@ class WorkerIn(BaseModel):
 
 @router.post("/workers")
 def create_worker(data: WorkerIn, ctx: Ctx = Depends(admin_only)):
-    u = User(company_id=ctx.cid, name=data.name.strip(), role=data.role, rate=data.rate, active=data.active)
+    u = User(company_id=ctx.cid, name=data.name.strip(), rate=data.rate, active=data.active)
+    u.set_roles(data.roles or ([data.role] if data.role else []))
     ctx.db.add(u)
     apply_login(ctx.db, u, data.phone, data.pin)
     ctx.db.commit()
@@ -101,7 +106,8 @@ def create_worker(data: WorkerIn, ctx: Ctx = Depends(admin_only)):
 
 class WorkerPatch(BaseModel):
     name: str | None = None
-    role: Literal["xamirchi", "zuvalachi", "yopuvchi", "sotuvchi"] | None = None
+    role: StaffRole | None = None
+    roles: list[StaffRole] | None = None
     rate: int | None = Field(default=None, ge=0)
     phone: str | None = None
     pin: str | None = None
@@ -115,6 +121,9 @@ def patch_worker(wid: int, data: WorkerPatch, ctx: Ctx = Depends(admin_only)):
         raise HTTPException(400, "Adminni bu yerda o‘zgartirib bo‘lmaydi")
     d = data.model_dump(exclude_none=True)
     apply_login(ctx.db, u, d.pop("phone", None), d.pop("pin", None))
+    role, roles = d.pop("role", None), d.pop("roles", None)
+    if roles is not None or role:
+        u.set_roles(roles if roles is not None else [role])
     for k, v in d.items():
         setattr(u, k, v)
     ctx.db.commit()

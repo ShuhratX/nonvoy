@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, or_
 
 from ..config import today
-from ..models import Batch, BreadType, PriceChange, Sale, User, XAMIRCHI, ROLE_STAGES, STAGES
+from ..models import Batch, BreadType, PriceChange, Sale, User, XAMIRCHI, STAGES
 from ..security import any_company_user, admin_only, Ctx
 from ..serializers import batch_out
 from .. import services as S
@@ -20,7 +20,7 @@ def _out(ctx: Ctx, bs: list[Batch]) -> list[dict]:
 
 
 def _can_stage(ctx: Ctx, stage: str) -> bool:
-    return ctx.is_admin or stage in ROLE_STAGES.get(ctx.user.role, [])
+    return ctx.is_admin or stage in ctx.user.stages
 
 
 @router.get("/batches")
@@ -178,7 +178,7 @@ class SplitIn(BaseModel):
 def split(bid: int, data: SplitIn, ctx: Ctx = Depends(any_company_user)):
     db = ctx.db
     b = S.get_owned(db, Batch, bid, ctx.cid)
-    if not ctx.is_admin and not (b.stage < 4 and STAGES[b.stage] in ROLE_STAGES.get(ctx.user.role, []) + (["oshirish"] if ctx.user.role == XAMIRCHI else [])):
+    if not ctx.is_admin and not (b.stage < 4 and STAGES[b.stage] in ctx.user.stages + (["oshirish"] if ctx.user.has_role(XAMIRCHI) else [])):
         raise HTTPException(403, "Xamirni bo‘lishga ruxsat yo‘q")
     nb = S.split_batch(db, b, data.share, data.type_id, data.plan_keep, data.plan_new)
     S.log(db, ctx.cid, ctx.user.id, "split")

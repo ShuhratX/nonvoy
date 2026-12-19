@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api, getToken, setToken } from './api'
-import { AppProvider, Loading, SheetHost, Toast } from './lib'
+import { AppProvider, Loading, SheetHost, Toast, isMaker, isSeller, rolesOf } from './lib'
 import { PricesSheet } from './sheets/production'
 import { Login, StockPage, CustomersPage } from './pages/Shared'
 import { SuperHome } from './pages/Super'
 import { Home, Prod, BatchPage, Sales, Mediators, Kassa, Report, Supply } from './pages/Admin'
 import { Tasks, Today, Me, SellerSales } from './pages/Staff'
 
-function RoleRoutes({ role, company }) {
+function RoleRoutes({ user, company }) {
+  const role = user.role, seller = isSeller(user), maker = isMaker(user)
   if (role === 'super') return <Routes><Route path="*" element={<SuperHome />} /></Routes>
   if (role === 'admin') return <Routes>
     <Route path="/" element={<Home />} /><Route path="/prod" element={<Prod />} /><Route path="/batch/:id" element={<BatchPage />} />
@@ -18,7 +19,14 @@ function RoleRoutes({ role, company }) {
     {company.use_debt && <Route path="/cust" element={<CustomersPage />} />}
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
-  if (role === 'sotuvchi') return <Routes>
+  // ishlab chiqarish ham, sotuv ham qiladigan xodim
+  if (seller && maker) return <Routes>
+    <Route path="/" element={<Tasks />} /><Route path="/today" element={<Today />} /><Route path="/stock" element={<StockPage active="/stock" />} />
+    <Route path="/sales" element={<SellerSales />} /><Route path="/me" element={<Me />} />
+    {company.use_debt && <Route path="/cust" element={<CustomersPage />} />}
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
+  if (seller) return <Routes>
     <Route path="/" element={<StockPage />} /><Route path="/sales" element={<SellerSales />} /><Route path="/me" element={<Me />} />
     {company.use_debt && <Route path="/cust" element={<CustomersPage />} />}
     <Route path="*" element={<Navigate to="/" replace />} />
@@ -67,7 +75,7 @@ export default function App() {
       <div className="phone">
         {!ready ? <main id="view"><Loading /></main>
           : !me ? <Login demo={demo} onLogin={r => { setMe({ user: r.user, company: r.company }); window.history.replaceState(null, '', '/'); toast('Xush kelibsiz, ' + r.user.name.split(' ')[0]) }} />
-            : <RoleRoutes key={me.user.id} role={me.user.role} company={me.company || {}} />}
+            : <RoleRoutes key={me.user.id + ':' + rolesOf(me.user).join()} user={me.user} company={me.company || {}} />}
         {/* Chiqilganda oyna yopilish animatsiyasida ham chizilmasin: uning ichi app.me ga tayanadi */}
         {me && <SheetHost node={sheet} close={() => setSheet(null)} />}
         <Toast t={toastS} />

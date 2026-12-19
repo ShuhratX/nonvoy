@@ -76,12 +76,12 @@ export function CustomersPage() {
 }
 
 // ---------- tayyor non ombori ----------
-export function StockPage() {
+export function StockPage({ active = '/' }) {
   const app = useApp(), admin = app.me.user.role === 'admin'
   const S = useLoad('/stock')
   const d = S.data
   const sell = id => app.sheet.open(<SellSheet batchId={id} />)
-  return <Shell title="Ombor" sub={admin ? 'Tayyor va pishayotgan non' : `${app.me.user.name} · Sotuvchi · ${app.company.name}`} back={admin ? '/' : null} active={admin ? '/sales' : '/'}
+  return <Shell title="Ombor" sub={admin ? 'Tayyor va pishayotgan non' : `${app.me.user.name} · ${app.me.user.role_name} · ${app.company.name}`} back={admin ? '/' : null} active={admin ? '/sales' : active}
     right={!admin && <HeadBtn icon="logout" onClick={app.logout} />} fab={['Sotish', () => sell()]}>
     {!d ? <Loading /> : <>
       <Hero style={GREEN} lbl="Sotuvga tayyor non" big={fmt(d.totals.ready)} unit="dona"

@@ -125,7 +125,7 @@ def current(authorization: str = Header(default=""), db: Session = Depends(get_d
 
 def require(*roles: str):
     def dep(ctx: Ctx = Depends(current)) -> Ctx:
-        if ctx.user.role not in roles:
+        if not ctx.user.has_role(*roles):
             raise HTTPException(403, "Bu amal uchun ruxsat yo‘q")
         return ctx
     return dep

@@ -27,6 +27,11 @@ export const STAGES = [
 ]
 export const ROLE_STAGES = { xamirchi: ['qorish', 'oshirish'], zuvalachi: ['zuvala'], yopuvchi: ['pishirish'], sotuvchi: [] }
 export const ROLES = [['xamirchi', 'Xamirchi'], ['zuvalachi', 'Zuvalachi'], ['yopuvchi', 'Yopuvchi'], ['sotuvchi', 'Sotuvchi']]
+/** Foydalanuvchining barcha rollari (eski javoblarda faqat role bo'ladi). */
+export const rolesOf = u => u?.roles?.length ? u.roles : u ? [u.role] : []
+export const isSeller = u => rolesOf(u).includes('sotuvchi')
+export const isMaker = u => rolesOf(u).some(r => r !== 'sotuvchi' && ROLE_STAGES[r])
+export const stagesOf = u => rolesOf(u).flatMap(r => ROLE_STAGES[r] || [])
 
 // qidiruv: so'zlarning istalgan joyidan
 const nz = t => String(t || '').toLowerCase().replace(/[‘’'ʻʼ`“”"«»]/g, '')

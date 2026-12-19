@@ -261,6 +261,35 @@ def test_flour_mix(env):
     assert stock["Un 1-nav"] == -35
 
 
+def test_worker_multiple_roles(env):
+    ad, obi = env["ad"], env["types"]["Obi non"]
+    r = c.post("/api/workers", headers=ad, json=dict(name="Ko'p ishli", roles=["sotuvchi", "xamirchi", "xamirchi"], rate=30000,
+                                                    phone="+998 99 500 00 01", pin="1111"))
+    assert r.status_code == 200, r.text
+    w = r.json()
+    assert w["roles"] == ["xamirchi", "sotuvchi"] and w["role"] == "xamirchi" and w["role_name"] == "Xamirchi, Sotuvchi"
+    assert c.post("/api/workers", headers=ad, json=dict(name="Rolsiz", roles=[])).status_code == 400
+    assert c.post("/api/workers", headers=ad, json=dict(name="Eski usul", role="yopuvchi")).json()["roles"] == ["yopuvchi"]
+
+    h = login("+998 99 500 00 01", "1111")
+    me = c.get("/api/auth/me", headers=h).json()["user"]
+    assert me["roles"] == ["xamirchi", "sotuvchi"]
+    # xamirchi sifatida xamir qoradi va oshiradi, lekin zuvala qila olmaydi
+    b = c.post("/api/batches", headers=h, json=dict(type_id=obi["id"], kg=20, plan=60, crew=[w["id"]])).json()
+    assert c.post(f"/api/batches/{b['id']}/advance", headers=h, json={}).status_code == 200
+    assert c.post(f"/api/batches/{b['id']}/advance", headers=h, json={}).status_code == 403
+    # sotuvchi sifatida sotuv bo'limiga kira oladi
+    assert c.get("/api/sales", headers=h).status_code == 200
+    assert c.get("/api/customers", headers=h).status_code == 200
+
+    # rolni o'zgartirish: endi faqat zuvalachi — sotuvga kira olmaydi
+    r = c.patch(f"/api/workers/{w['id']}", headers=ad, json=dict(roles=["zuvalachi"]))
+    assert r.json()["roles"] == ["zuvalachi"] and r.json()["role"] == "zuvalachi"
+    assert c.get("/api/sales", headers=h).status_code == 403
+    assert c.post(f"/api/batches/{b['id']}/advance", headers=h, json={}).status_code == 200
+    assert c.patch(f"/api/workers/{w['id']}", headers=ad, json=dict(roles=[])).status_code == 400
+
+
 def test_migration_adds_flour_column():
     from sqlalchemy import inspect, text
     from app import migrate
@@ -273,6 +302,22 @@ def test_migration_adds_flour_column():
     with engine.connect() as conn:
         rows = conn.execute(text("SELECT code, is_flour FROM materials")).all()
     assert rows and all(bool(f) == (code == "un") for code, f in rows)
+
+
+def test_migration_adds_roles_column():
+    import json
+    from sqlalchemy import text
+    from app import migrate
+    from app.db import engine
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE users DROP COLUMN roles"))
+    migrate.run()
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT role, roles FROM users")).all()
+    staff = [(r, json.loads(rs)) for r, rs in rows if r not in ("admin", "super")]
+    assert staff and all(rs == [r] for r, rs in staff)
+    assert all(rs is None for r, rs in rows if r in ("admin", "super"))
+    login("+998 99 100 00 11", "1111")  # migratsiyadan keyin ham kira oladi
 
 
 def test_demo_seed_cash_not_negative():  # oxirida turishi kerak: bazani qayta yaratadi

@@ -22,6 +22,9 @@ def run():
     Base.metadata.create_all(engine)
     # 2026-12: bir nechta un turi
     _add_column("materials", "is_flour", "BOOLEAN NOT NULL DEFAULT 0", "UPDATE materials SET is_flour = 1 WHERE code = 'un'")
+    # 2026-12: xodimga bir nechta rol
+    _add_column("users", "roles", "JSON",
+                "UPDATE users SET roles = '[\"' || role || '\"]' WHERE role IN ('xamirchi', 'zuvalachi', 'yopuvchi', 'sotuvchi')")
     # 2026-12: telefon kaliti davlat kodi bilan to'liq raqam
     from .security import migrate_phone_keys
     with SessionLocal() as db:

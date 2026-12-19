@@ -15,6 +15,11 @@ STAGES = ["qorish", "oshirish", "zuvala", "pishirish"]  # stage = bajarilgan bos
 ROLE_STAGES = {XAMIRCHI: ["qorish", "oshirish"], ZUVALACHI: ["zuvala"], YOPUVCHI: ["pishirish"], SOTUVCHI: []}
 
 
+def clean_roles(roles: list[str]) -> list[str]:
+    """Takrorsiz va doimiy tartibda (xamirchi, zuvalachi, yopuvchi, sotuvchi)."""
+    return [r for r in STAFF_ROLES if r in roles]
+
+
 class Company(Base):
     __tablename__ = "companies"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -34,13 +39,33 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     company_id: Mapped[Optional[int]] = mapped_column(ForeignKey("companies.id"), index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(120))
-    role: Mapped[str] = mapped_column(String(20))
+    role: Mapped[str] = mapped_column(String(20))  # asosiy rol (roles ning birinchisi)
+    roles: Mapped[Optional[list]] = mapped_column(JSON, default=list, nullable=True)  # xodimning barcha rollari
     phone: Mapped[str] = mapped_column(String(32), default="")
     phone_key: Mapped[Optional[str]] = mapped_column(String(16), unique=True, nullable=True)  # davlat kodi bilan to'liq raqam
     pin_hash: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     rate: Mapped[int] = mapped_column(Integer, default=0)  # 1 xamir uchun haq
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    @property
+    def role_list(self) -> list[str]:
+        return list(self.roles or []) or [self.role]
+
+    def has_role(self, *roles: str) -> bool:
+        return any(r in self.role_list for r in roles)
+
+    @property
+    def stages(self) -> list[str]:
+        """Xodim bajara oladigan bosqichlar (barcha rollari bo'yicha)."""
+        return [st for r in self.role_list for st in ROLE_STAGES.get(r, [])]
+
+    def set_roles(self, roles: list[str]):
+        rs = clean_roles(roles)
+        if not rs:
+            from fastapi import HTTPException
+            raise HTTPException(400, "Kamida bitta rol tanlang")
+        self.roles, self.role = rs, rs[0]
 
 
 class BreadType(Base):

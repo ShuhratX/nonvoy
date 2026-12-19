@@ -1,5 +1,5 @@
 import { Shell, HeadBtn, StaffCard, SaleRow } from '../components'
-import { Empty, Hero, Icon, Loading, Sec, fmt, dfmt, ROLE_STAGES, useApp, useLoad } from '../lib'
+import { Empty, Hero, Icon, Loading, Sec, fmt, dfmt, rolesOf, stagesOf, useApp, useLoad } from '../lib'
 import { NewBatchSheet, AdvanceStaffSheet, SplitSheet } from '../sheets/production'
 import { SellSheet } from '../sheets/sales'
 import { DebtCard } from './Shared'
@@ -8,7 +8,7 @@ const sub = app => `${app.me.user.name} · ${app.me.user.role_name} · ${app.com
 
 function useStaff() {
   const app = useApp(), role = app.me.user.role
-  const st = ROLE_STAGES[role] || []
+  const st = stagesOf(app.me.user)
   const can = b => b.stage < 4 && st.includes(['qorish', 'oshirish', 'zuvala', 'pishirish'][b.stage])
   const card = b => <StaffCard key={b.id} b={b} canAct={can(b)} onAct={() => app.sheet.open(<AdvanceStaffSheet b={b} />)} onSplit={() => app.sheet.open(<SplitSheet b={b} />)} />
   return { app, role, can, card }
@@ -22,7 +22,7 @@ export function Tasks() {
     {!L.data || !Me.data ? <Loading /> : <>
       <Hero lbl={`Salom, ${app.me.user.name.split(' ')[0]}!`} big={wait.length} unit="ta ish kutmoqda"
         cells={[['Bugun xamir', Me.data.today.count + ' ta'], ['Bugun ishladim', fmt(Me.data.today.earned)], ['Vazifam', app.me.user.role_name]]} />
-      {role === 'xamirchi' && <div className="quick" style={{ gridTemplateColumns: '1fr' }}><button className="qbtn" onClick={() => app.sheet.open(<NewBatchSheet />)}>
+      {rolesOf(app.me.user).includes('xamirchi') && <div className="quick" style={{ gridTemplateColumns: '1fr' }}><button className="qbtn" onClick={() => app.sheet.open(<NewBatchSheet />)}>
         <span className="qi"><Icon n="dough" /></span>Yangi xamir qorish</button></div>}
       <Sec>Sizni kutayotgan ishlar</Sec>
       {wait.map(card)}{!wait.length && <Empty card>Hozircha siz uchun ish yo‘q</Empty>}

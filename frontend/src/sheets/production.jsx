@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { Icon, Loading, Num, Prev, Seg, Sec, Amts, fmt, som, r2, r3, num, gq, subOf, useApp, useBusy, useLoad, STAGES, dfmt } from '../lib'
+import { Icon, Loading, Num, Prev, Seg, Sec, Amts, fmt, som, r2, r3, num, gq, subOf, useApp, useBusy, useLoad, STAGES, dfmt, isMaker } from '../lib'
 
 const Btns = ({ busy, label, icon = 'check', onOk, disabled, green }) => {
   const { sheet } = useApp()
@@ -93,7 +93,7 @@ export function NewBatchSheet() {
     lastKg.current = k
   }
   useEffect(() => { if (types.length && mats.length && tid == null) { setTid(types[0].id); resetFor(types[0], 50) } }, [types.length, mats.length])
-  useEffect(() => { if (Wk.data && crew == null) setCrew(Wk.data.filter(w => w.role !== 'sotuvchi').map(w => w.id)) }, [Wk.data])
+  useEffect(() => { if (Wk.data && crew == null) setCrew(Wk.data.filter(isMaker).map(w => w.id)) }, [Wk.data])
   const ing = useMemo(() => rowsToIng(rows, mats), [rows, mats])
   useEffect(() => {
     if (!admin || !t || !kg || !num(plan)) return

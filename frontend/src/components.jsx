@@ -1,13 +1,15 @@
 import { useNavigate } from 'react-router-dom'
-import { Icon, STAGES, fmt, som, dfmt, useApp } from './lib'
+import { Icon, STAGES, fmt, som, dfmt, useApp, isMaker, isSeller } from './lib'
 
 // ---------- sahifa qobig'i ----------
 function tabsFor(me, company) {
   const r = me.user.role
   if (r === 'super') return []
+  if (r !== 'admin' && isSeller(me.user) && isMaker(me.user))
+    return [['/', 'check', 'Vazifalar'], ['/today', 'prod', 'Xamirlar'], ['/sales', 'cart', 'Sotuv'], ['/stock', 'store', 'Ombor'], ['/me', 'users', 'Hisobim']]
   if (r === 'admin') return [['/', 'home', 'Asosiy'], ['/prod', 'prod', 'Xamirlar'], ['/sales', 'cart', 'Sotuv'], ['/kassa', 'wallet', 'Kassa'],
     company.use_mediators ? ['/med', 'users', 'Vositachilar'] : ['prices', 'tag', 'Narxlar']]
-  if (r === 'sotuvchi') return [['/', 'store', 'Ombor'], ['/sales', 'cart', 'Sotuv'], ['/me', 'users', 'Hisobim']]
+  if (isSeller(me.user)) return [['/', 'store', 'Ombor'], ['/sales', 'cart', 'Sotuv'], ['/me', 'users', 'Hisobim']]
   return [['/', 'check', 'Vazifalar'], ['/today', 'prod', 'Xamirlar'], ['/me', 'users', 'Hisobim']]
 }
 

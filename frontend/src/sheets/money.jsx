@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Icon, Loading, Num, Text, Prev, Seg, Sec, Amts, Avatar, Switch, SearchPick, balTag, balTxt, supTag, fmt, som, num, dfmt, short, useApp, useBusy, useLoad, ROLES } from '../lib'
+import { Icon, Loading, Num, Text, Prev, Seg, Sec, Amts, Avatar, Switch, SearchPick, balTag, balTxt, supTag, fmt, som, num, dfmt, short, useApp, useBusy, useLoad, ROLES, rolesOf } from '../lib'
 import { Phone, phoneOk } from '../phone'
 import { Btns } from './production'
 
@@ -31,19 +31,27 @@ export function PaySheet({ workerId }) {
 }
 
 // ---------- xodim ----------
+/** Bir nechta rolni tanlash (kichik novvoyxonada bitta odam bir necha ishni qiladi). */
+function RolePick({ value, onChange }) {
+  const tog = r => onChange(value.includes(r) ? value.filter(x => x !== r) : ROLES.map(x => x[0]).filter(x => x === r || value.includes(x)))
+  return <div className="fld"><span>Rollari <em style={{ fontStyle: 'normal', fontWeight: 600 }}>· bir nechtasini tanlash mumkin</em></span>
+    <div className="crew">{ROLES.map(([v, l]) => <button type="button" key={v} className={'cw' + (value.includes(v) ? ' on' : '')} onClick={() => tog(v)}>{l}</button>)}</div>
+    {!value.length && <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginTop: 6 }}>Kamida bitta rol tanlang</div>}</div>
+}
+
 export function WorkerSheet({ id }) {
   const app = useApp()
   const L = useLoad('/workers/' + id)
   const [f, setF] = useState(null)
   const [busy, run] = useBusy()
-  useEffect(() => { if (L.data && !f) setF({ role: L.data.role, phone: L.data.phone || '', pin: '', rate: String(L.data.rate), active: L.data.active }) }, [L.data])
+  useEffect(() => { if (L.data && !f) setF({ roles: rolesOf(L.data), phone: L.data.phone || '', pin: '', rate: String(L.data.rate), active: L.data.active }) }, [L.data])
   if (!L.data || !f) return <Loading />
   const w = L.data
-  const save = () => api('/workers/' + id, { method: 'PATCH', body: { role: f.role, phone: f.phone, rate: Math.round(num(f.rate)), active: f.active, ...(f.pin ? { pin: f.pin } : {}) } })
+  const save = () => api('/workers/' + id, { method: 'PATCH', body: { roles: f.roles, phone: f.phone, rate: Math.round(num(f.rate)), active: f.active, ...(f.pin ? { pin: f.pin } : {}) } })
   return <>
     <div className="row" style={{ justifyContent: 'flex-start', gap: 12 }}><Avatar name={w.name} cls="wk" /><div style={{ minWidth: 0 }}><h2>{w.name}</h2><div className="subt">{w.role_name}</div></div>
       <div style={{ marginLeft: 'auto' }}>{balTag(w.balance)}</div></div>
-    <label className="fld"><span>Roli</span><Seg wrap value={f.role} onChange={v => setF({ ...f, role: v })} options={ROLES} /></label>
+    <RolePick value={f.roles} onChange={v => setF({ ...f, roles: v })} />
     <Phone label="Telefon (kirish uchun)" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
     <Text label={w.has_pin ? 'Yangi PIN (ixtiyoriy)' : 'PIN kod'} inputMode="numeric" maxLength={8} placeholder="4–8 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} />
     <Num label="Har bir xamir uchun haqi" value={f.rate} onChange={v => setF({ ...f, rate: v })} unit="so‘m" />
@@ -60,25 +68,25 @@ export function WorkerSheet({ id }) {
     <Sec>So‘nggi to‘lovlar</Sec>
     <div>{w.payouts.map(p => <div className="li" key={p.id}><div className="li-ic out"><Icon n="wallet" /></div><div className="li-main"><b>{p.kind}</b><span>{dfmt(p.day)} · {p.time}{p.note ? ' · ' + p.note : ''}</span></div>
       <div className="li-end"><b className="neg" style={{ fontSize: 13.5 }}>−{fmt(p.amount)}</b></div></div>)}{!w.payouts.length && <div className="empty">To‘lov yo‘q</div>}</div>
-    <button className="primary g" disabled={busy || !phoneOk(f.phone)} onClick={() => run(async () => { await save(); app.sheet.open(<PaySheet workerId={id} />) })}><Icon n="wallet" /> Pul berish</button>
-    <button className="ghost" disabled={busy || !phoneOk(f.phone)} onClick={() => run(async () => { await save(); app.sheet.close(); app.bump(); app.toast('Saqlandi') })}>Saqlash va yopish</button>
+    <button className="primary g" disabled={busy || !phoneOk(f.phone) || !f.roles.length} onClick={() => run(async () => { await save(); app.sheet.open(<PaySheet workerId={id} />) })}><Icon n="wallet" /> Pul berish</button>
+    <button className="ghost" disabled={busy || !phoneOk(f.phone) || !f.roles.length} onClick={() => run(async () => { await save(); app.sheet.close(); app.bump(); app.toast('Saqlandi') })}>Saqlash va yopish</button>
   </>
 }
 
 export function NewWorkerSheet() {
   const app = useApp()
-  const [f, setF] = useState({ name: '', role: 'xamirchi', rate: '30000', phone: '', pin: '' })
+  const [f, setF] = useState({ name: '', roles: ['xamirchi'], rate: '30000', phone: '', pin: '' })
   const [busy, run] = useBusy()
   const ok = () => run(async () => { await api('/workers', { method: 'POST', body: { ...f, rate: Math.round(num(f.rate)) } }); app.sheet.close(); app.bump(); app.toast('Xodim qo‘shildi') })
   return <>
     <h2>Yangi xodim</h2><div className="subt">Kassadan ish haqi berish va ilovaga kirish uchun</div>
     <Text label="Ism familiya" placeholder="Masalan: Otabek Nazarov" value={f.name} onChange={v => setF({ ...f, name: v })} />
-    <label className="fld"><span>Roli</span><Seg wrap value={f.role} onChange={v => setF({ ...f, role: v })} options={ROLES} /></label>
+    <RolePick value={f.roles} onChange={v => setF({ ...f, roles: v })} />
     <Num label="Har bir xamir uchun haqi" value={f.rate} onChange={v => setF({ ...f, rate: v })} unit="so‘m" />
     <Phone label="Telefon (kirish uchun)" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
     <Text label="PIN kod" inputMode="numeric" maxLength={8} placeholder="4–8 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} />
-    <div className="small muted" style={{ marginTop: 6 }}>Telefon va PIN berilsa, xodim ilovaga o‘z roli bo‘yicha kiradi</div>
-    <Btns busy={busy} label="Saqlash" disabled={!f.name.trim() || !phoneOk(f.phone)} onOk={ok} />
+    <div className="small muted" style={{ marginTop: 6 }}>Telefon va PIN berilsa, xodim ilovaga o‘z rollari bo‘yicha kiradi</div>
+    <Btns busy={busy} label="Saqlash" disabled={!f.name.trim() || !phoneOk(f.phone) || !f.roles.length} onOk={ok} />
   </>
 }
 
