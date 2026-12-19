@@ -118,8 +118,8 @@ export function NewBatchSheet() {
   const dona = t ? t.recipe.filter(r => r.per === 'dona') : []
   const ok = () => run(async () => {
     const b = await api('/batches', { method: 'POST', body: { type_id: tid, kg, plan: Math.round(num(plan)), crew: crewBody(crew || []), ingredients: ing, flours } })
-    app.sheet.close(); app.bump(); app.toast(`Xamir №${b.label} qorildi`)
-    if (admin) nav('/batch/' + b.id)
+    const closed = app.sheet.close(); app.bump(); app.toast(`Xamir №${b.label} qorildi`)
+    if (admin) { await closed; nav('/batch/' + b.id) }
   })
   return <>
     <h2>Yangi xamir qorish</h2><div className="subt">{admin ? 'Qorish xarajatlari avtomatik hisoblanadi' : 'Xamir ma’lumotlarini kiriting'}</div>

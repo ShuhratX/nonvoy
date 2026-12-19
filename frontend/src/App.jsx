@@ -52,23 +52,46 @@ export default function App() {
     api('/auth/me').then(setMe).catch(() => setToken(null)).finally(() => setReady(true))
   }, [])
   useEffect(() => {
-    const out = () => { setMe(null); setSheet(null) }
+    const out = () => { setMe(null); setSheet(null); sheetOn.current = false }
     window.addEventListener('nonvoy-logout', out)
     return () => window.removeEventListener('nonvoy-logout', out)
+  }, [])
+
+  // Telefondagi "ortga" tugmasi avval ochiq oynani yopsin: oyna ochilganda tarixga yozuv qo'shiladi
+  const sheetOn = useRef(false), popDone = useRef(null)
+  const openSheet = useCallback(node => {
+    if (!sheetOn.current) { sheetOn.current = true; window.history.pushState({ ...window.history.state, sheet: 1 }, '') }
+    setSheet(node)
+  }, [])
+  const closeSheet = useCallback(() => {
+    setSheet(null)
+    if (!sheetOn.current) return Promise.resolve()
+    sheetOn.current = false
+    if (!window.history.state?.sheet) return Promise.resolve()
+    // Oyna yozuvini tarixdan olib tashlaymiz; keyingi o'tish (nav) shundan keyin bo'lishi kerak
+    return new Promise(res => { popDone.current = res; window.history.back() })
+  }, [])
+  useEffect(() => {
+    const pop = () => {
+      if (popDone.current) { const r = popDone.current; popDone.current = null; r(); return }
+      if (sheetOn.current) { sheetOn.current = false; setSheet(null) }
+    }
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
   }, [])
 
   const toast = useCallback((text, err) => {
     setToastS({ text, err }); clearTimeout(tt.current); tt.current = setTimeout(() => setToastS(null), err ? 3500 : 2200)
   }, [])
-  const logout = useCallback(() => { setToken(null); setSheet(null); setMe(null); window.history.replaceState(null, '', '/') }, [])
+  const logout = useCallback(() => { setToken(null); setSheet(null); sheetOn.current = false; setMe(null); window.history.replaceState(null, '', '/') }, [])
   const value = useMemo(() => ({
     me, company: me?.company, ver, toast, logout,
     bump: () => setVer(v => v + 1),
     setCompany: c => setMe(m => ({ ...m, company: c })),
     setMe: d => setMe(m => ({ ...m, ...d })),
-    sheet: { open: node => setSheet(node), close: () => setSheet(null) },
-    openPrices: () => setSheet(<PricesSheet />)
-  }), [me, ver, toast, logout])
+    sheet: { open: openSheet, close: closeSheet },
+    openPrices: () => openSheet(<PricesSheet />)
+  }), [me, ver, toast, logout, openSheet, closeSheet])
 
   return <AppProvider value={value}>
     <BrowserRouter>
@@ -77,7 +100,7 @@ export default function App() {
           : !me ? <Login demo={demo} onLogin={r => { setMe({ user: r.user, company: r.company }); window.history.replaceState(null, '', '/'); toast('Xush kelibsiz, ' + r.user.name.split(' ')[0]) }} />
             : <RoleRoutes key={me.user.id + ':' + rolesOf(me.user).join()} user={me.user} company={me.company || {}} />}
         {/* Chiqilganda oyna yopilish animatsiyasida ham chizilmasin: uning ichi app.me ga tayanadi */}
-        {me && <SheetHost node={sheet} close={() => setSheet(null)} />}
+        {me && <SheetHost node={sheet} close={closeSheet} />}
         <Toast t={toastS} />
       </div>
     </BrowserRouter>
