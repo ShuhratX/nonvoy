@@ -1,5 +1,5 @@
 import { Shell, HeadBtn, StaffCard, SaleRow } from '../components'
-import { Empty, Hero, Icon, Loading, Sec, fmt, dfmt, rolesOf, stagesOf, useApp, useLoad } from '../lib'
+import { Empty, Hero, Icon, Loading, Sec, fmt, dfmt, rolesOf, stagesOf, ratesTxt, useApp, useLoad } from '../lib'
 import { NewBatchSheet, AdvanceStaffSheet, SplitSheet } from '../sheets/production'
 import { SellSheet } from '../sheets/sales'
 import { DebtCard } from './Shared'
@@ -48,7 +48,7 @@ export function Me() {
   return <Shell title="Hisobim" sub={sub(app)} active="/me" right={<HeadBtn icon="logout" onClick={app.logout} />}>
     {!w ? <Loading /> : <>
       <Hero lbl={w.balance > 0 ? 'Sizga to‘lanishi kerak' : w.balance < 0 ? 'Olgan avansingiz (qarz)' : 'Hisob teng'} big={fmt(Math.abs(w.balance))}
-        sub={`Har bir xamir uchun haqingiz: ${fmt(w.rate)} so‘m`} cells={[['Bu oy xamir', w.month.count + ' ta'], ['Ishladim', fmt(w.month.earned)], ['Oldim', fmt(w.month.paid)]]} />
+        sub={`Har bir xamir uchun haqingiz: ${ratesTxt(w)} so‘m`} cells={[['Bu oy xamir', w.month.count + ' ta'], ['Ishladim', fmt(w.month.earned)], ['Oldim', fmt(w.month.paid)]]} />
       <Sec>Qatnashgan xamirlarim</Sec>
       <div className="card" style={{ padding: '4px 14px' }}>{w.batches.map((b, i) => <div className="li" key={i}><div className="li-ic"><Icon n="dough" /></div>
         <div className="li-main"><b>Xamir №{b.label} · {b.type_name}</b><span>{dfmt(b.day)}</span></div><div className="li-end"><b className="pos" style={{ fontSize: 13.5 }}>+{fmt(b.amount)}</b></div></div>)}

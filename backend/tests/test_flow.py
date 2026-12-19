@@ -290,6 +290,37 @@ def test_worker_multiple_roles(env):
     assert c.patch(f"/api/workers/{w['id']}", headers=ad, json=dict(roles=[])).status_code == 400
 
 
+def test_rate_per_role(env):
+    ad, obi = env["ad"], env["types"]["Obi non"]
+    w = c.post("/api/workers", headers=ad, json=dict(name="Ali", roles=["xamirchi", "zuvalachi"],
+                                                    rates=dict(xamirchi=40000, zuvalachi=30000))).json()
+    assert w["rates"] == dict(xamirchi=40000, zuvalachi=30000) and w["rate"] == 40000
+    y = c.post("/api/workers", headers=ad, json=dict(name="Yolg'iz", role="yopuvchi", rate=35000)).json()
+    assert y["rates"] == dict(yopuvchi=35000)  # alohida berilmasa — umumiy haq
+
+    # ikkala rol tanlansa — ikkala haq; eski usulda (faqat id) — asosiy rol haqi
+    crew = [dict(worker_id=w["id"], role="xamirchi"), dict(worker_id=w["id"], role="zuvalachi"), y["id"]]
+    b = c.post("/api/batches", headers=ad, json=dict(type_id=obi["id"], kg=10, plan=30, crew=crew)).json()
+    got = sorted((x["name"], x["role"], x["amount"]) for x in b["crew"])
+    assert got == [("Ali", "xamirchi", 40000), ("Ali", "zuvalachi", 30000), ("Yolg'iz", "yopuvchi", 35000)]
+    led = c.get(f"/api/workers/{w['id']}", headers=ad).json()
+    assert led["balance"] == 70000 and led["batches"][0]["amount"] == 70000 and len(led["batches"]) == 1
+
+    # berilmagan rol — xato
+    bad = [dict(worker_id=y["id"], role="xamirchi")]
+    assert c.post("/api/batches", headers=ad, json=dict(type_id=obi["id"], kg=10, plan=30, crew=bad)).status_code == 400
+
+    # ishchilarni o'zgartirish: Alidan faqat zuvalachi qoladi
+    r = c.post(f"/api/batches/{b['id']}/crew", headers=ad, json=dict(crew=[dict(worker_id=w["id"], role="zuvalachi")]))
+    assert [(x["role"], x["amount"]) for x in r.json()["crew"]] == [("zuvalachi", 30000)]
+    assert c.get(f"/api/workers/{w['id']}", headers=ad).json()["balance"] == 30000
+
+    # haqni o'zgartirish keyingi xamirlarga qo'llanadi
+    c.patch(f"/api/workers/{w['id']}", headers=ad, json=dict(rates=dict(xamirchi=45000, zuvalachi=30000)))
+    b2 = c.post("/api/batches", headers=ad, json=dict(type_id=obi["id"], kg=10, plan=30, crew=[dict(worker_id=w["id"], role="xamirchi")])).json()
+    assert b2["crew"][0]["amount"] == 45000
+
+
 def test_migration_adds_flour_column():
     from sqlalchemy import inspect, text
     from app import migrate

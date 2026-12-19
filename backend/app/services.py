@@ -96,10 +96,7 @@ def default_costs(db: Session, company: Company, bt: BreadType, kg: float, plan:
             if m and not m.is_flour and x["qty"] > 0:  # un yuqorida alohida hisoblangan
                 items.append(dict(label=f"{m.name} — {qty_label(x['qty'], m.unit)}", amount=round(x["qty"] * m.price),
                                   material_id=m.id, qty=x["qty"]))
-        for wid in crew:
-            w = db.get(User, wid)
-            if w and w.company_id == company.id:
-                items.append(dict(label=f"Ish haqi — {w.name}", amount=w.rate, worker_id=w.id))
+        items += crew_costs(db, company.id, crew)
         return items
     mats = materials_map(db, company.id)
     if stage == "oshirish":
@@ -117,10 +114,47 @@ def default_costs(db: Session, company: Company, bt: BreadType, kg: float, plan:
     return []
 
 
+ROLE_LABELS = {"xamirchi": "xamirchi", "zuvalachi": "zuvalachi", "yopuvchi": "yopuvchi", "sotuvchi": "sotuvchi"}
+
+
+def crew_pairs(db: Session, cid: int, crew: list) -> list[tuple[User, str]]:
+    """Xamirdagi ishchilar: [(xodim, rol)]. Element — {worker_id, role}, [id, rol] yoki eski usulda faqat id (asosiy rol)."""
+    out, seen = [], set()
+    for x in crew or []:
+        if isinstance(x, dict):
+            wid, role = x.get("worker_id"), x.get("role")
+        elif isinstance(x, (list, tuple)):
+            wid, role = x[0], x[1]
+        else:
+            wid, role = x, None
+        w = db.get(User, wid)
+        if not w or w.company_id != cid:
+            continue
+        role = role or w.role
+        if role not in w.role_list:
+            raise HTTPException(400, f"{w.name} — bu rol unga berilmagan")
+        if (w.id, role) not in seen:
+            seen.add((w.id, role))
+            out.append((w, role))
+    return out
+
+
+def crew_costs(db: Session, cid: int, crew: list) -> list[dict]:
+    out = []
+    for w, role in crew_pairs(db, cid, crew):
+        lbl = f"Ish haqi — {w.name}" + (f" ({ROLE_LABELS.get(role, role)})" if len(w.role_list) > 1 else "")
+        out.append(dict(label=lbl, amount=w.rate_of(role), worker_id=w.id, role=role))
+    return out
+
+
+def crew_json(db: Session, cid: int, crew: list) -> list[list]:
+    return [[w.id, role] for w, role in crew_pairs(db, cid, crew)]
+
+
 def add_costs(db: Session, b: Batch, stage: str, items: list[dict]):
     for it in items:
         db.add(BatchCost(batch_id=b.id, stage=stage, label=it["label"][:120], amount=int(round(it.get("amount") or 0)),
-                         worker_id=it.get("worker_id"), material_id=it.get("material_id"), qty=it.get("qty")))
+                         worker_id=it.get("worker_id"), material_id=it.get("material_id"), qty=it.get("qty"), role=it.get("role")))
 
 
 def complete_stage(db: Session, b: Batch, stage: str, items: list[dict], brak: int | None = None):
@@ -170,19 +204,17 @@ def estimate_total(db: Session, company: Company, b: Batch) -> int:
     return t
 
 
-def set_crew(db: Session, b: Batch, ids: list[int]):
+def set_crew(db: Session, b: Batch, crew: list):
     if b.part:
         raise HTTPException(400, "Bo‘lingan xamirda ishchilarni o‘zgartirib bo‘lmaydi")
+    items = crew_costs(db, b.company_id, crew)  # avval tekshiradi, keyin o'chiradi
     for c in list(b.costs):
         if c.worker_id:
             b.costs.remove(c)
             db.delete(c)
     db.flush()
-    b.crew = ids
-    for wid in ids:
-        w = db.get(User, wid)
-        if w and w.company_id == b.company_id:
-            db.add(BatchCost(batch_id=b.id, stage="qorish", label=f"Ish haqi — {w.name}", amount=w.rate, worker_id=w.id))
+    b.crew = crew_json(db, b.company_id, crew)
+    add_costs(db, b, "qorish", items)
 
 
 def split_batch(db: Session, b: Batch, share: float, type_id: int, plan_keep: int, plan_new: int) -> Batch:
@@ -201,7 +233,7 @@ def split_batch(db: Session, b: Batch, share: float, type_id: int, plan_keep: in
         a = round(c.amount * share)
         q = c.qty * share if c.qty is not None else None
         db.add(BatchCost(batch_id=nb.id, stage=c.stage, label=c.label, amount=a, worker_id=c.worker_id,
-                         material_id=c.material_id, qty=q))
+                         material_id=c.material_id, qty=q, role=c.role))
         c.amount -= a
         if q is not None:
             c.qty -= q

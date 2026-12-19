@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Shell, HeadBtn, BatchCard, SaleRow, Stepper, badge } from '../components'
-import { Avatar, Empty, Hero, Icon, Loading, Prev, Sec, BLUE, balTag, fmt, som, dfmt, mlabel, shiftM, nameMatch, Hl, supTag, todayLabel, STAGES, useApp, useLoad } from '../lib'
+import { Avatar, Empty, Hero, Icon, Loading, Prev, Sec, BLUE, balTag, fmt, som, dfmt, mlabel, shiftM, nameMatch, Hl, supTag, todayLabel, STAGES, ratesTxt, useApp, useLoad } from '../lib'
 import { NewBatchSheet, AdvanceSheet, SplitSheet, CrewSheet, BatchPriceSheet } from '../sheets/production'
 import { SellSheet, MedSheet, NewMedSheet } from '../sheets/sales'
 import { PaySheet, WorkerSheet, NewWorkerSheet, PurchaseSheet, SupplierSheet, NewSupplierSheet, ExpenseSheet, SettingsSheet } from '../sheets/money'
@@ -181,7 +181,7 @@ export function Kassa() {
       <Sec link="+ Yangi xodim" onLink={() => app.sheet.open(<NewWorkerSheet />)}>Xodimlar</Sec>
       {(Wk.data || []).map(w => <div className="card wcard" key={w.id} onClick={() => app.sheet.open(<WorkerSheet id={w.id} />)} style={w.active ? undefined : { opacity: .55 }}>
         <div className="row" style={{ justifyContent: 'flex-start', gap: 12 }}><Avatar name={w.name} cls="wk" />
-          <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14.5 }}>{w.name}</b><div className="small muted">{w.role_name} · {fmt(w.rate)} / xamir{w.today_paid ? ` · bugun ${fmt(w.today_paid)} oldi` : ''}{!w.active ? ' · o‘chirilgan' : ''}</div></div>
+          <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14.5 }}>{w.name}</b><div className="small muted">{w.role_name} · {ratesTxt(w)} / xamir{w.today_paid ? ` · bugun ${fmt(w.today_paid)} oldi` : ''}{!w.active ? ' · o‘chirilgan' : ''}</div></div>
           <div style={{ textAlign: 'right' }}>{balTag(w.balance)}<div className="small muted" style={{ marginTop: 4 }}>Bu oy {w.month_count} xamir</div></div></div></div>)}
       <Sec>Bugungi kassa harakati</Sec>
       <div className="card" style={{ padding: '4px 14px' }}>{k.ops.map((o, i) => <div className="li" key={i}><div className={'li-ic ' + (o.inn ? 'in' : 'out')}><Icon n={o.inn ? 'cart' : 'wallet'} /></div>

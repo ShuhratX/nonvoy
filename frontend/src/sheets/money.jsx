@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Icon, Loading, Num, Text, Prev, Seg, Sec, Amts, Avatar, Switch, SearchPick, balTag, balTxt, supTag, fmt, som, num, dfmt, short, useApp, useBusy, useLoad, ROLES, rolesOf } from '../lib'
+import { Icon, Loading, Num, Text, Prev, Seg, Sec, Amts, Avatar, Switch, SearchPick, balTag, balTxt, supTag, fmt, som, num, dfmt, short, useApp, useBusy, useLoad, ROLES, rolesOf, rateOf } from '../lib'
 import { Phone, phoneOk } from '../phone'
 import { Btns } from './production'
 
@@ -31,6 +31,15 @@ export function PaySheet({ workerId }) {
 }
 
 // ---------- xodim ----------
+/** Har bir rol uchun 1 xamir haqi; bitta rolda — bitta maydon. */
+function RateFields({ roles, rates, onChange }) {
+  if (roles.length <= 1) return <Num label="Har bir xamir uchun haqi" value={rates[roles[0]] ?? ''} onChange={v => onChange({ ...rates, [roles[0]]: v })} unit="so‘m" />
+  return <>{roles.map(r => <Num key={r} label={ROLES.find(x => x[0] === r)[1] + ' haqi (1 xamir)'} value={rates[r] ?? ''} onChange={v => onChange({ ...rates, [r]: v })} unit="so‘m" />)}
+    <div className="small muted" style={{ marginTop: 6 }}>Xamirda ishchi qaysi rolda belgilansa, o‘sha rol haqi yoziladi</div></>
+}
+const ratesBody = f => Object.fromEntries(f.roles.map(r => [r, Math.round(num(f.rates[r]))]))
+const ratesInit = w => Object.fromEntries(rolesOf(w).map(r => [r, String(rateOf(w, r))]))
+
 /** Bir nechta rolni tanlash (kichik novvoyxonada bitta odam bir necha ishni qiladi). */
 function RolePick({ value, onChange }) {
   const tog = r => onChange(value.includes(r) ? value.filter(x => x !== r) : ROLES.map(x => x[0]).filter(x => x === r || value.includes(x)))
@@ -44,17 +53,17 @@ export function WorkerSheet({ id }) {
   const L = useLoad('/workers/' + id)
   const [f, setF] = useState(null)
   const [busy, run] = useBusy()
-  useEffect(() => { if (L.data && !f) setF({ roles: rolesOf(L.data), phone: L.data.phone || '', pin: '', rate: String(L.data.rate), active: L.data.active }) }, [L.data])
+  useEffect(() => { if (L.data && !f) setF({ roles: rolesOf(L.data), phone: L.data.phone || '', pin: '', rates: ratesInit(L.data), active: L.data.active }) }, [L.data])
   if (!L.data || !f) return <Loading />
   const w = L.data
-  const save = () => api('/workers/' + id, { method: 'PATCH', body: { roles: f.roles, phone: f.phone, rate: Math.round(num(f.rate)), active: f.active, ...(f.pin ? { pin: f.pin } : {}) } })
+  const save = () => api('/workers/' + id, { method: 'PATCH', body: { roles: f.roles, phone: f.phone, rates: ratesBody(f), active: f.active, ...(f.pin ? { pin: f.pin } : {}) } })
   return <>
     <div className="row" style={{ justifyContent: 'flex-start', gap: 12 }}><Avatar name={w.name} cls="wk" /><div style={{ minWidth: 0 }}><h2>{w.name}</h2><div className="subt">{w.role_name}</div></div>
       <div style={{ marginLeft: 'auto' }}>{balTag(w.balance)}</div></div>
     <RolePick value={f.roles} onChange={v => setF({ ...f, roles: v })} />
     <Phone label="Telefon (kirish uchun)" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
     <Text label={w.has_pin ? 'Yangi PIN (ixtiyoriy)' : 'PIN kod'} inputMode="numeric" maxLength={8} placeholder="4–8 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} />
-    <Num label="Har bir xamir uchun haqi" value={f.rate} onChange={v => setF({ ...f, rate: v })} unit="so‘m" />
+    <RateFields roles={f.roles} rates={f.rates} onChange={v => setF({ ...f, rates: v })} />
     <div className="small muted" style={{ marginTop: 6 }}>Yangi haq keyingi xamirlarga qo‘llanadi</div>
     <Switch on={f.active} onChange={v => setF({ ...f, active: v })} label="Faol xodim" sub="O‘chirilsa, ilovaga kira olmaydi va ro‘yxatlarda chiqmaydi" />
     <div className="grid2" style={{ marginTop: 14 }}>
@@ -75,14 +84,14 @@ export function WorkerSheet({ id }) {
 
 export function NewWorkerSheet() {
   const app = useApp()
-  const [f, setF] = useState({ name: '', roles: ['xamirchi'], rate: '30000', phone: '', pin: '' })
+  const [f, setF] = useState({ name: '', roles: ['xamirchi'], rates: { xamirchi: '30000' }, phone: '', pin: '' })
   const [busy, run] = useBusy()
-  const ok = () => run(async () => { await api('/workers', { method: 'POST', body: { ...f, rate: Math.round(num(f.rate)) } }); app.sheet.close(); app.bump(); app.toast('Xodim qo‘shildi') })
+  const ok = () => run(async () => { await api('/workers', { method: 'POST', body: { name: f.name, roles: f.roles, rates: ratesBody(f), phone: f.phone, pin: f.pin } }); app.sheet.close(); app.bump(); app.toast('Xodim qo‘shildi') })
   return <>
     <h2>Yangi xodim</h2><div className="subt">Kassadan ish haqi berish va ilovaga kirish uchun</div>
     <Text label="Ism familiya" placeholder="Masalan: Otabek Nazarov" value={f.name} onChange={v => setF({ ...f, name: v })} />
     <RolePick value={f.roles} onChange={v => setF({ ...f, roles: v })} />
-    <Num label="Har bir xamir uchun haqi" value={f.rate} onChange={v => setF({ ...f, rate: v })} unit="so‘m" />
+    <RateFields roles={f.roles} rates={f.rates} onChange={v => setF({ ...f, rates: v })} />
     <Phone label="Telefon (kirish uchun)" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
     <Text label="PIN kod" inputMode="numeric" maxLength={8} placeholder="4–8 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} />
     <div className="small muted" style={{ marginTop: 6 }}>Telefon va PIN berilsa, xodim ilovaga o‘z rollari bo‘yicha kiradi</div>

@@ -31,6 +31,11 @@ export const ROLES = [['xamirchi', 'Xamirchi'], ['zuvalachi', 'Zuvalachi'], ['yo
 export const rolesOf = u => u?.roles?.length ? u.roles : u ? [u.role] : []
 export const isSeller = u => rolesOf(u).includes('sotuvchi')
 export const isMaker = u => rolesOf(u).some(r => r !== 'sotuvchi' && ROLE_STAGES[r])
+export const ROLE_NAME = Object.fromEntries(ROLES)
+/** Rol uchun 1 xamir haqi (eski javoblarda faqat rate bo'ladi). */
+export const rateOf = (u, role) => u?.rates?.[role] ?? u?.rate ?? 0
+/** "Har bir rol — alohida haq" matni: "Xamirchi 40 000 · Zuvalachi 30 000" yoki bitta rolda "40 000". */
+export const ratesTxt = u => { const rs = rolesOf(u); return rs.length > 1 ? rs.map(r => ROLE_NAME[r] + ' ' + fmt(rateOf(u, r))).join(' · ') : fmt(rateOf(u, rs[0])) }
 export const stagesOf = u => rolesOf(u).flatMap(r => ROLE_STAGES[r] || [])
 
 // qidiruv: so'zlarning istalgan joyidan

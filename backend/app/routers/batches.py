@@ -51,11 +51,16 @@ class IngIn(BaseModel):
     qty: float = Field(ge=0)
 
 
+class CrewItem(BaseModel):
+    worker_id: int
+    role: str | None = None  # berilmasa — asosiy rol
+
+
 class NewBatchIn(BaseModel):
     type_id: int
     kg: float = Field(default=0, ge=0, le=10000)  # flours berilsa, ularning yig'indisi olinadi
     plan: int = Field(gt=0, le=100000)
-    crew: list[int] = []
+    crew: list[CrewItem | int] = []  # eski mijozlar faqat id yuboradi
     ingredients: list[IngIn] | None = None
     flours: list[IngIn] | None = None  # un turlari: [{material_id, qty (kg)}]
 
@@ -78,16 +83,20 @@ def _check_new(ctx: Ctx, data: NewBatchIn) -> tuple[BreadType, float, list[dict]
         kg = round(sum(x["qty"] for x in flours), 3)
     if not 0 < kg <= 10000:
         raise HTTPException(400, "Un miqdorini kiriting")
-    for wid in data.crew:
-        S.get_owned(ctx.db, User, wid, ctx.cid)
+    for x in data.crew:
+        S.get_owned(ctx.db, User, x if isinstance(x, int) else x.worker_id, ctx.cid)
     return bt, kg, flours
+
+
+def _crew(data) -> list:
+    return [x if isinstance(x, int) else x.model_dump() for x in data.crew]
 
 
 @router.post("/batches/preview")
 def preview(data: NewBatchIn, ctx: Ctx = Depends(admin_only)):
     bt, kg, flours = _check_new(ctx, data)
     ing = [x.model_dump() for x in data.ingredients] if data.ingredients is not None else None
-    items = S.default_costs(ctx.db, ctx.company, bt, kg, data.plan, data.crew, "qorish", ing, flours)
+    items = S.default_costs(ctx.db, ctx.company, bt, kg, data.plan, _crew(data), "qorish", ing, flours)
     est = sum(x["amount"] for x in items) + sum(sum(x["amount"] for x in S.default_costs(ctx.db, ctx.company, bt, kg, data.plan, [], st)) for st in STAGES[1:])
     return dict(items=items, total=sum(x["amount"] for x in items), est_total=est, kg=kg)
 
@@ -97,12 +106,12 @@ def create_batch(data: NewBatchIn, ctx: Ctx = Depends(any_company_user)):
     bt, kg, flours = _check_new(ctx, data)
     db = ctx.db
     b = Batch(company_id=ctx.cid, day=today(), no=S.next_no(db, ctx.cid, today()), type_id=bt.id, kg=kg, plan=data.plan,
-              crew=data.crew, times={}, created_by=ctx.user.id)
+              crew=S.crew_json(db, ctx.cid, _crew(data)), times={}, created_by=ctx.user.id)
     db.add(b)
     db.flush()
     db.refresh(b)
     ing = [x.model_dump() for x in data.ingredients] if data.ingredients is not None else None
-    S.complete_stage(db, b, "qorish", S.default_costs(db, ctx.company, bt, kg, data.plan, data.crew, "qorish", ing, flours))
+    S.complete_stage(db, b, "qorish", S.default_costs(db, ctx.company, bt, kg, data.plan, _crew(data), "qorish", ing, flours))
     S.log(db, ctx.cid, ctx.user.id, "batch")
     db.commit()
     db.refresh(b)
@@ -153,15 +162,17 @@ def advance(bid: int, data: AdvanceIn, ctx: Ctx = Depends(any_company_user)):
 
 
 class CrewIn(BaseModel):
-    worker_ids: list[int]
+    crew: list[CrewItem] | None = None
+    worker_ids: list[int] | None = None  # eski mijozlar uchun
 
 
 @router.post("/batches/{bid}/crew")
 def crew(bid: int, data: CrewIn, ctx: Ctx = Depends(admin_only)):
     b = S.get_owned(ctx.db, Batch, bid, ctx.cid)
-    for wid in data.worker_ids:
-        S.get_owned(ctx.db, User, wid, ctx.cid)
-    S.set_crew(ctx.db, b, data.worker_ids)
+    items = [x.model_dump() for x in data.crew] if data.crew is not None else list(data.worker_ids or [])
+    for x in items:
+        S.get_owned(ctx.db, User, x["worker_id"] if isinstance(x, dict) else x, ctx.cid)
+    S.set_crew(ctx.db, b, items)
     ctx.db.commit()
     ctx.db.refresh(b)
     return get_batch(b.id, ctx)

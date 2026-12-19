@@ -12,7 +12,8 @@ def role_name(u: User) -> str:
 
 
 def user_out(u: User, with_login: bool = False) -> dict:
-    d = dict(id=u.id, name=u.name, role=u.role, roles=u.role_list, role_name=role_name(u), rate=u.rate, active=u.active)
+    d = dict(id=u.id, name=u.name, role=u.role, roles=u.role_list, role_name=role_name(u), rate=u.rate,
+             rates={r: u.rate_of(r) for r in u.role_list}, active=u.active)
     if with_login:
         d.update(phone=u.phone, has_pin=bool(u.pin_hash))
     return d
@@ -42,7 +43,8 @@ def batch_out(db: Session, b: Batch, sold: int, admin: bool, company: Company | 
         if c.worker_id:
             u = users.get(c.worker_id) or db.get(User, c.worker_id)
             users[c.worker_id] = u
-            crew.append(dict(id=u.id, name=u.name, role_name=role_name(u), **({"amount": c.amount} if admin else {})))
+            role = c.role or u.role
+            crew.append(dict(id=u.id, name=u.name, role=role, role_name=ROLE_NAMES.get(role, role), **({"amount": c.amount} if admin else {})))
     d = dict(id=b.id, no=b.no, part=b.part, label=f"{b.no}{b.part}", day=b.day.isoformat(), type_id=b.type_id,
              type_name=b.type.name, kg=b.kg, plan=b.plan, good=b.good, brak=b.brak, qty=S.batch_qty(b), stage=b.stage,
              next_stage=STAGES[b.stage] if b.stage < 4 else None, times=b.times or {}, price=S.price_of(b),

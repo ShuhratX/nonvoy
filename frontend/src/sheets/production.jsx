@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { Icon, Loading, Num, Prev, Seg, Sec, Amts, fmt, som, r2, r3, num, gq, subOf, useApp, useBusy, useLoad, STAGES, dfmt, isMaker } from '../lib'
+import { Icon, Loading, Num, Prev, Seg, Sec, Amts, fmt, som, r2, r3, num, gq, subOf, useApp, useBusy, useLoad, STAGES, dfmt, rolesOf, rateOf, ROLE_NAME } from '../lib'
 
 const Btns = ({ busy, label, icon = 'check', onOk, disabled, green }) => {
   const { sheet } = useApp()
@@ -37,9 +37,16 @@ export function IngRows({ rows, setRows, mats }) {
   })}</>
 }
 
+// xamirdagi ishchilar: har bir "ishchi + rol" juftligi alohida ("12:xamirchi"); har biriga o'z roli haqi yoziladi
+export const crewKey = (id, role) => id + ':' + role
+export const crewPairs = workers => workers.flatMap(w => rolesOf(w).map(r => ({ w, role: r, key: crewKey(w.id, r) })))
+export const crewBody = sel => sel.map(k => { const [id, role] = k.split(':'); return { worker_id: +id, role } })
+export const crewSum = (workers, sel) => crewPairs(workers).filter(p => sel.includes(p.key)).reduce((a, p) => a + rateOf(p.w, p.role), 0)
+
 export function crewChips(workers, sel, setSel, admin) {
-  return <div className="crew">{workers.map(w => <button type="button" key={w.id} className={'cw' + (sel.includes(w.id) ? ' on' : '')}
-    onClick={() => setSel(sel.includes(w.id) ? sel.filter(x => x !== w.id) : [...sel, w.id])}>{w.name}{admin && <em> {fmt(w.rate)}</em>}</button>)}</div>
+  return <div className="crew">{crewPairs(workers).map(({ w, role, key }) => <button type="button" key={key} className={'cw' + (sel.includes(key) ? ' on' : '')}
+    onClick={() => setSel(sel.includes(key) ? sel.filter(x => x !== key) : [...sel, key])}>
+    {w.name}{rolesOf(w).length > 1 && <span style={{ fontWeight: 600, opacity: .75 }}> · {ROLE_NAME[role]}</span>}{admin && <em> {fmt(rateOf(w, role))}</em>}</button>)}</div>
 }
 
 // un turlari qatori (xamirda — kg, retseptda — %)
@@ -93,11 +100,11 @@ export function NewBatchSheet() {
     lastKg.current = k
   }
   useEffect(() => { if (types.length && mats.length && tid == null) { setTid(types[0].id); resetFor(types[0], 50) } }, [types.length, mats.length])
-  useEffect(() => { if (Wk.data && crew == null) setCrew(Wk.data.filter(isMaker).map(w => w.id)) }, [Wk.data])
+  useEffect(() => { if (Wk.data && crew == null) setCrew(crewPairs(Wk.data).filter(p => p.role !== 'sotuvchi').map(p => p.key)) }, [Wk.data])
   const ing = useMemo(() => rowsToIng(rows, mats), [rows, mats])
   useEffect(() => {
     if (!admin || !t || !kg || !num(plan)) return
-    const h = setTimeout(() => api('/batches/preview', { method: 'POST', body: { type_id: t.id, kg, plan: Math.round(num(plan)), crew: crew || [], ingredients: ing, flours } }).then(setPrev).catch(() => {}), 250)
+    const h = setTimeout(() => api('/batches/preview', { method: 'POST', body: { type_id: t.id, kg, plan: Math.round(num(plan)), crew: crewBody(crew || []), ingredients: ing, flours } }).then(setPrev).catch(() => {}), 250)
     return () => clearTimeout(h)
   }, [tid, fr, plan, crew, ing])
   if (!T.data || !Mt.data || !Wk.data) return <Loading />
@@ -110,7 +117,7 @@ export function NewBatchSheet() {
   const single = fr.length === 1 && flourMats(mats).length === 1
   const dona = t ? t.recipe.filter(r => r.per === 'dona') : []
   const ok = () => run(async () => {
-    const b = await api('/batches', { method: 'POST', body: { type_id: tid, kg, plan: Math.round(num(plan)), crew: crew || [], ingredients: ing, flours } })
+    const b = await api('/batches', { method: 'POST', body: { type_id: tid, kg, plan: Math.round(num(plan)), crew: crewBody(crew || []), ingredients: ing, flours } })
     app.sheet.close(); app.bump(); app.toast(`Xamir №${b.label} qorildi`)
     if (admin) nav('/batch/' + b.id)
   })
@@ -221,12 +228,12 @@ export function SplitSheet({ b }) {
 export function CrewSheet({ b }) {
   const app = useApp()
   const Wk = useLoad('/workers')
-  const [sel, setSel] = useState(b.crew.map(c => c.id))
+  const [sel, setSel] = useState(b.crew.map(c => crewKey(c.id, c.role)))
   const [busy, run] = useBusy()
   if (!Wk.data) return <Loading />
-  const lab = Wk.data.filter(w => sel.includes(w.id)).reduce((a, w) => a + w.rate, 0)
+  const lab = crewSum(Wk.data, sel)
   const old = b.crew.reduce((a, c) => a + (c.amount || 0), 0), tot = (b.total || 0) - old + lab
-  const ok = () => run(async () => { await api(`/batches/${b.id}/crew`, { method: 'POST', body: { worker_ids: sel } }); app.sheet.close(); app.bump(); app.toast('Ishchilar saqlandi') })
+  const ok = () => run(async () => { await api(`/batches/${b.id}/crew`, { method: 'POST', body: { crew: crewBody(sel) } }); app.sheet.close(); app.bump(); app.toast('Ishchilar saqlandi') })
   return <>
     <h2>Xamirda qatnashganlar</h2><div className="subt">Xamir №{b.label} · {b.type_name}</div>
     <label className="fld"><span>Ishchilarni belgilang</span>{crewChips(Wk.data, sel, setSel, true)}</label>

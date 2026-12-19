@@ -25,6 +25,9 @@ def run():
     # 2026-12: xodimga bir nechta rol
     _add_column("users", "roles", "JSON",
                 "UPDATE users SET roles = '[\"' || role || '\"]' WHERE role IN ('xamirchi', 'zuvalachi', 'yopuvchi', 'sotuvchi')")
+    # 2026-12: har bir rol uchun alohida haq
+    _add_column("users", "rates", "JSON")
+    _add_column("batch_costs", "role", "VARCHAR(20)")
     # 2026-12: telefon kaliti davlat kodi bilan to'liq raqam
     from .security import migrate_phone_keys
     with SessionLocal() as db:

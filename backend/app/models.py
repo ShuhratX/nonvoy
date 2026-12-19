@@ -41,6 +41,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     role: Mapped[str] = mapped_column(String(20))  # asosiy rol (roles ning birinchisi)
     roles: Mapped[Optional[list]] = mapped_column(JSON, default=list, nullable=True)  # xodimning barcha rollari
+    rates: Mapped[Optional[dict]] = mapped_column(JSON, default=dict, nullable=True)  # {rol: 1 xamir uchun haq}
     phone: Mapped[str] = mapped_column(String(32), default="")
     phone_key: Mapped[Optional[str]] = mapped_column(String(16), unique=True, nullable=True)  # davlat kodi bilan to'liq raqam
     pin_hash: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
@@ -59,6 +60,15 @@ class User(Base):
     def stages(self) -> list[str]:
         """Xodim bajara oladigan bosqichlar (barcha rollari bo'yicha)."""
         return [st for r in self.role_list for st in ROLE_STAGES.get(r, [])]
+
+    def rate_of(self, role: str | None) -> int:
+        """Shu rol uchun 1 xamir haqi (alohida belgilanmagan bo'lsa — umumiy haq)."""
+        r = (self.rates or {}).get(role or self.role)
+        return int(r) if r is not None else self.rate
+
+    def set_rates(self, rates: dict[str, int]):
+        self.rates = {r: int(v) for r, v in rates.items() if r in STAFF_ROLES and v is not None and v >= 0}
+        self.rate = self.rate_of(self.role)  # umumiy haq = asosiy rol haqi (hisobot va eski mijozlar uchun)
 
     def set_roles(self, roles: list[str]):
         rs = clean_roles(roles)
@@ -141,6 +151,7 @@ class BatchCost(Base):
     worker_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     material_id: Mapped[Optional[int]] = mapped_column(ForeignKey("materials.id"), nullable=True, index=True)
     qty: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    role: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # ish haqi qaysi rol uchun
 
 
 class Mediator(Base):

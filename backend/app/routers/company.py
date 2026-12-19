@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ..config import today
 from ..models import User, BreadType, Material, RecipeItem, PriceChange, Batch, Payout, BatchCost, STAFF_ROLES, ADMIN
@@ -45,8 +45,8 @@ def patch_settings(data: SettingsIn, ctx: Ctx = Depends(admin_only)):
 def _ledger(ctx: Ctx, w: User) -> dict:
     db = ctx.db
     start, end = S.month_range(today().strftime("%Y-%m"))
-    recent = db.execute(select(Batch, BatchCost.amount).join(BatchCost, BatchCost.batch_id == Batch.id)
-                        .where(BatchCost.worker_id == w.id).order_by(Batch.id.desc()).limit(8)).all()
+    recent = db.execute(select(Batch, func.sum(BatchCost.amount)).join(BatchCost, BatchCost.batch_id == Batch.id)  # bir nechta rol — bitta qator
+                        .where(BatchCost.worker_id == w.id).group_by(Batch.id).order_by(Batch.id.desc()).limit(8)).all()
     pays = db.scalars(select(Payout).where(Payout.worker_id == w.id).order_by(Payout.id.desc()).limit(6)).all()
     return dict(
         **user_out(w, with_login=ctx.is_admin), balance=S.worker_balance(db, w.id),
@@ -89,6 +89,7 @@ class WorkerIn(BaseModel):
     role: StaffRole | None = None  # eski mijozlar uchun; yangi — roles
     roles: list[StaffRole] | None = None
     rate: int = Field(default=0, ge=0)
+    rates: dict[StaffRole, int] | None = None  # har bir rol uchun haq
     phone: str = ""
     pin: str = ""
     active: bool = True
@@ -98,6 +99,8 @@ class WorkerIn(BaseModel):
 def create_worker(data: WorkerIn, ctx: Ctx = Depends(admin_only)):
     u = User(company_id=ctx.cid, name=data.name.strip(), rate=data.rate, active=data.active)
     u.set_roles(data.roles or ([data.role] if data.role else []))
+    if data.rates is not None:
+        u.set_rates(data.rates)
     ctx.db.add(u)
     apply_login(ctx.db, u, data.phone, data.pin)
     ctx.db.commit()
@@ -109,6 +112,7 @@ class WorkerPatch(BaseModel):
     role: StaffRole | None = None
     roles: list[StaffRole] | None = None
     rate: int | None = Field(default=None, ge=0)
+    rates: dict[StaffRole, int] | None = None
     phone: str | None = None
     pin: str | None = None
     active: bool | None = None
@@ -121,11 +125,13 @@ def patch_worker(wid: int, data: WorkerPatch, ctx: Ctx = Depends(admin_only)):
         raise HTTPException(400, "Adminni bu yerda o‘zgartirib bo‘lmaydi")
     d = data.model_dump(exclude_none=True)
     apply_login(ctx.db, u, d.pop("phone", None), d.pop("pin", None))
-    role, roles = d.pop("role", None), d.pop("roles", None)
+    role, roles, rates = d.pop("role", None), d.pop("roles", None), d.pop("rates", None)
     if roles is not None or role:
         u.set_roles(roles if roles is not None else [role])
     for k, v in d.items():
         setattr(u, k, v)
+    if rates is not None:
+        u.set_rates(rates)
     ctx.db.commit()
     return user_out(u, True)
 
