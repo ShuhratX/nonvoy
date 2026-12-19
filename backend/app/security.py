@@ -15,8 +15,24 @@ ALGO = "HS256"
 
 
 def phone_key(phone: str) -> str:
+    """Kirish uchun kalit: davlat kodi bilan to'liq raqam ("+998 90 123 45 67" -> "998901234567")."""
     digits = re.sub(r"\D", "", phone or "")
-    return digits[-9:] if len(digits) >= 9 else ""
+    if len(digits) == 9:  # davlat kodisiz yozilgan O'zbekiston raqami
+        digits = "998" + digits
+    return digits if 10 <= len(digits) <= 15 else ""
+
+
+def migrate_phone_keys(db: Session) -> int:
+    """Eski kalitlarni (oxirgi 9 raqam) yangi formatga o'tkazadi. Servis ishga tushganda chaqiriladi."""
+    from sqlalchemy import select
+    n = 0
+    for u in db.scalars(select(User).where(User.phone_key.is_not(None))):
+        key = phone_key(u.phone) or None
+        if key != u.phone_key:
+            u.phone_key, n = key, n + 1
+    if n:
+        db.commit()
+    return n
 
 
 def hash_pin(pin: str) -> str:

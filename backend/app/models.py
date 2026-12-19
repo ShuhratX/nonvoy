@@ -36,7 +36,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     role: Mapped[str] = mapped_column(String(20))
     phone: Mapped[str] = mapped_column(String(32), default="")
-    phone_key: Mapped[Optional[str]] = mapped_column(String(16), unique=True, nullable=True)  # oxirgi 9 raqam
+    phone_key: Mapped[Optional[str]] = mapped_column(String(16), unique=True, nullable=True)  # davlat kodi bilan to'liq raqam
     pin_hash: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     rate: Mapped[int] = mapped_column(Integer, default=0)  # 1 xamir uchun haq
     active: Mapped[bool] = mapped_column(Boolean, default=True)

@@ -267,3 +267,8 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .prev div.tot.c b{color:var(--crust)}
 .toast{position:absolute;left:50%;top:70px;max-width:calc(100% - 32px);transform:translate(-50%,-140px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-weight:700;font-size:13px;z-index:40;transition:transform .3s;width:max-content;display:flex;gap:8px;align-items:center}
 .toast.show{transform:translate(-50%,0)}
+.inp.tel{padding-left:0}
+.inp.tel .cc{position:relative;display:flex;align-items:center;gap:5px;align-self:stretch;padding:0 9px 0 12px;margin-right:10px;border-right:1.5px solid var(--line);font-size:14px;font-weight:700;white-space:nowrap}
+.inp.tel .cc i{font-style:normal;font-size:18px;line-height:1}
+.inp.tel .cc svg{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.inp.tel .cc select{position:absolute;inset:0;width:100%;padding:0;opacity:0;cursor:pointer;font-size:16px}

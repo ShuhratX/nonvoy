@@ -195,6 +195,31 @@ def test_cash_never_negative(env):
     assert c.post("/api/expenses", headers=ad, json=dict(amount=1)).status_code == 400
 
 
+def test_phone_key_countries():
+    from app.security import phone_key
+    assert phone_key("+998 90 123 45 67") == phone_key("90 123 45 67") == "998901234567"
+    assert phone_key("+7 701 234 56 78") == "77012345678"
+    assert phone_key("+996 555 123 456") != phone_key("+992 55 512 34 56")  # oxirgi 9 raqami bir xil bo'lsa ham
+    assert phone_key("+998 90 12") == ""
+
+
+def test_foreign_phone_login_and_legacy_keys(env):
+    from app.db import SessionLocal
+    from app.models import User
+    from app.security import migrate_phone_keys
+    su = env["su"]
+    r = c.post("/api/super/companies", headers=su, json=dict(name="Qozoq non", admin_name="Asan", admin_phone="+7 701 234 56 78", admin_pin="2468"))
+    assert r.status_code == 200, r.text
+    login("+7 701 234 56 78", "2468")
+    # eski formatdagi kalit (oxirgi 9 raqam) ishga tushishda yangilanadi
+    with SessionLocal() as db:
+        u = db.query(User).filter(User.phone_key == "77012345678").one()
+        u.phone_key = "012345678"
+        db.commit()
+        assert migrate_phone_keys(db) >= 1
+    login("+7 701 234 56 78", "2468")
+
+
 def test_demo_seed_cash_not_negative():  # oxirida turishi kerak: bazani qayta yaratadi
     from datetime import timedelta
     from app import seed, services as S

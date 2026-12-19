@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Icon, Loading, Num, Text, Prev, Seg, Sec, Amts, Avatar, SearchPick, debtTag, fmt, som, num, dfmt, short, useApp, useBusy, useLoad } from '../lib'
+import { Phone } from '../phone'
 import { SaleRow } from '../components'
 import { Btns } from './production'
 
@@ -54,10 +55,10 @@ export function SellSheet({ batchId }) {
       <label className="fld"><span>To‘lov</span><Seg value={pm} onChange={setPm} options={[['n', 'Naqd'], ['q', 'Qarzga']]} /></label>
       {credit && <>
         <label className="fld"><span>Mijoz</span></label>
-        {nc ? <div className="two">
+        {nc ? <>
           <label className="fld"><span>Ismi</span><div className="inp"><input value={nc.name} autoFocus onChange={e => setNc({ ...nc, name: e.target.value })} /></div></label>
-          <label className="fld"><span>Telefon</span><div className="inp"><input type="tel" placeholder="+998" value={nc.phone} onChange={e => setNc({ ...nc, phone: e.target.value })} /></div></label>
-        </div> : <SearchPick items={custs} value={cid} onChange={setCid} placeholder="Ism yoki telefon bo‘yicha qidiring" cls="cu" tag={x => debtTag(x.debt)}
+          <Phone label="Telefon" value={nc.phone} onChange={v => setNc({ ...nc, phone: v })} />
+        </> : <SearchPick items={custs} value={cid} onChange={setCid} placeholder="Ism yoki telefon bo‘yicha qidiring" cls="cu" tag={x => debtTag(x.debt)}
           newLabel="+ Yangi mijoz qo‘shish" onNew={q2 => { setCid(null); setNc({ name: q2, phone: '' }) }} />}
         {nc && <a className="lnk" onClick={() => setNc(null)}>Ro‘yxatdan tanlash</a>}
         <Num label="Hozir to‘landi" value={paid} onChange={setPaid} unit="so‘m" />
@@ -100,7 +101,7 @@ export function CustomerSheet({ id }) {
       <div className="mini"><span>Bu oy qarzga oldi</span><b>{fmt(c.month_credit)}</b></div>
       <div className="mini g"><span>Bu oy to‘ladi</span><b>{fmt(c.month_repaid)}</b></div>
     </div>
-    <div className="two"><Text label="Telefon" type="tel" value={f.phone} onChange={v => setF({ ...f, phone: v })} /><Num label="Qarz chegarasi" value={f.limit} onChange={v => setF({ ...f, limit: v })} unit="so‘m" /></div>
+    <Phone label="Telefon" value={f.phone} onChange={v => setF({ ...f, phone: v })} /><Num label="Qarz chegarasi" value={f.limit} onChange={v => setF({ ...f, limit: v })} unit="so‘m" />
     <Sec>Harakatlar</Sec>
     <div>{c.history.map((h, i) => <div className="li" key={i}><div className={'li-ic ' + (h.kind === 'repay' ? 'in' : 'out')}><Icon n={h.kind === 'repay' ? 'wallet' : 'cart'} /></div>
       <div className="li-main"><b>{h.title}</b><span>{dfmt(h.day)} · {h.time}{h.paid ? ' · ' + fmt(h.paid) + ' to‘langan' : ''}{h.note ? ' · ' + h.note : ''}</span></div>
@@ -135,7 +136,7 @@ export function NewCustomerSheet() {
   return <>
     <h2>Yangi mijoz</h2><div className="subt">Qarzga non oladigan mijoz</div>
     <Text label="Ismi yoki do‘kon nomi" placeholder="Masalan: Anvar aka do‘koni" value={f.name} onChange={v => setF({ ...f, name: v })} />
-    <Text label="Telefon" type="tel" placeholder="+998" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
+    <Phone label="Telefon" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
     <Num label="Qarz chegarasi (ixtiyoriy)" value={f.limit} onChange={v => setF({ ...f, limit: v })} unit="so‘m" />
     <Btns busy={busy} label="Saqlash" disabled={!f.name.trim()} onOk={ok} />
   </>

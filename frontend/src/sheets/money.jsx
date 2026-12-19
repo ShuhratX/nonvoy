@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Icon, Loading, Num, Text, Prev, Seg, Sec, Amts, Avatar, Switch, SearchPick, balTag, balTxt, supTag, fmt, som, num, dfmt, short, useApp, useBusy, useLoad, ROLES } from '../lib'
+import { Phone, phoneOk } from '../phone'
 import { Btns } from './production'
 
 // ---------- ishchiga pul berish ----------
@@ -43,8 +44,8 @@ export function WorkerSheet({ id }) {
     <div className="row" style={{ justifyContent: 'flex-start', gap: 12 }}><Avatar name={w.name} cls="wk" /><div style={{ minWidth: 0 }}><h2>{w.name}</h2><div className="subt">{w.role_name}</div></div>
       <div style={{ marginLeft: 'auto' }}>{balTag(w.balance)}</div></div>
     <label className="fld"><span>Roli</span><Seg wrap value={f.role} onChange={v => setF({ ...f, role: v })} options={ROLES} /></label>
-    <div className="two"><Text label="Telefon (kirish uchun)" type="tel" placeholder="+998" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
-      <Text label={w.has_pin ? 'Yangi PIN (ixtiyoriy)' : 'PIN kod'} inputMode="numeric" maxLength={8} placeholder="4 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} /></div>
+    <Phone label="Telefon (kirish uchun)" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
+    <Text label={w.has_pin ? 'Yangi PIN (ixtiyoriy)' : 'PIN kod'} inputMode="numeric" maxLength={8} placeholder="4–8 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} />
     <Num label="Har bir xamir uchun haqi" value={f.rate} onChange={v => setF({ ...f, rate: v })} unit="so‘m" />
     <div className="small muted" style={{ marginTop: 6 }}>Yangi haq keyingi xamirlarga qo‘llanadi</div>
     <Switch on={f.active} onChange={v => setF({ ...f, active: v })} label="Faol xodim" sub="O‘chirilsa, ilovaga kira olmaydi va ro‘yxatlarda chiqmaydi" />
@@ -59,8 +60,8 @@ export function WorkerSheet({ id }) {
     <Sec>So‘nggi to‘lovlar</Sec>
     <div>{w.payouts.map(p => <div className="li" key={p.id}><div className="li-ic out"><Icon n="wallet" /></div><div className="li-main"><b>{p.kind}</b><span>{dfmt(p.day)} · {p.time}{p.note ? ' · ' + p.note : ''}</span></div>
       <div className="li-end"><b className="neg" style={{ fontSize: 13.5 }}>−{fmt(p.amount)}</b></div></div>)}{!w.payouts.length && <div className="empty">To‘lov yo‘q</div>}</div>
-    <button className="primary g" disabled={busy} onClick={() => run(async () => { await save(); app.sheet.open(<PaySheet workerId={id} />) })}><Icon n="wallet" /> Pul berish</button>
-    <button className="ghost" disabled={busy} onClick={() => run(async () => { await save(); app.sheet.close(); app.bump(); app.toast('Saqlandi') })}>Saqlash va yopish</button>
+    <button className="primary g" disabled={busy || !phoneOk(f.phone)} onClick={() => run(async () => { await save(); app.sheet.open(<PaySheet workerId={id} />) })}><Icon n="wallet" /> Pul berish</button>
+    <button className="ghost" disabled={busy || !phoneOk(f.phone)} onClick={() => run(async () => { await save(); app.sheet.close(); app.bump(); app.toast('Saqlandi') })}>Saqlash va yopish</button>
   </>
 }
 
@@ -74,10 +75,10 @@ export function NewWorkerSheet() {
     <Text label="Ism familiya" placeholder="Masalan: Otabek Nazarov" value={f.name} onChange={v => setF({ ...f, name: v })} />
     <label className="fld"><span>Roli</span><Seg wrap value={f.role} onChange={v => setF({ ...f, role: v })} options={ROLES} /></label>
     <Num label="Har bir xamir uchun haqi" value={f.rate} onChange={v => setF({ ...f, rate: v })} unit="so‘m" />
-    <div className="two"><Text label="Telefon (kirish uchun)" type="tel" placeholder="+998" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
-      <Text label="PIN kod" inputMode="numeric" maxLength={8} placeholder="4 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} /></div>
+    <Phone label="Telefon (kirish uchun)" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
+    <Text label="PIN kod" inputMode="numeric" maxLength={8} placeholder="4–8 ta raqam" value={f.pin} onChange={v => setF({ ...f, pin: v.replace(/\D/g, '') })} />
     <div className="small muted" style={{ marginTop: 6 }}>Telefon va PIN berilsa, xodim ilovaga o‘z roli bo‘yicha kiradi</div>
-    <Btns busy={busy} label="Saqlash" disabled={!f.name.trim()} onOk={ok} />
+    <Btns busy={busy} label="Saqlash" disabled={!f.name.trim() || !phoneOk(f.phone)} onOk={ok} />
   </>
 }
 
@@ -128,10 +129,10 @@ export function PurchaseSheet({ supplierId }) {
   return <>
     <h2>Xarid qilish</h2><div className="subt">Ta’minotchidan xomashyo sotib olish · kassada {som(c)}</div>
     <label className="fld"><span>Ta’minotchi</span></label>
-    {ns ? <><div className="two">
+    {ns ? <>
       <label className="fld"><span>Nomi</span><div className="inp"><input autoFocus value={ns.name} onChange={e => setNs({ ...ns, name: e.target.value })} /></div></label>
-      <label className="fld"><span>Telefon</span><div className="inp"><input type="tel" placeholder="+998" value={ns.phone} onChange={e => setNs({ ...ns, phone: e.target.value })} /></div></label>
-    </div><a className="lnk" onClick={() => setNs(null)}>Ro‘yxatdan tanlash</a></>
+      <Phone label="Telefon" value={ns.phone} onChange={v => setNs({ ...ns, phone: v })} />
+    <a className="lnk" onClick={() => setNs(null)}>Ro‘yxatdan tanlash</a></>
       : <SearchPick items={sups} value={sid} onChange={setSid} placeholder="Nomi yoki telefon bo‘yicha qidiring" cls="sp" tag={x => supTag(x.debt)}
         sub={x => x.note ? x.note + ' · ' : ''} newLabel="+ Yangi ta’minotchi" onNew={q => { setSid(null); setNs({ name: q, phone: '' }) }} />}
     <Sec>Mahsulotlar</Sec>
@@ -174,7 +175,7 @@ export function SupplierSheet({ id }) {
       <div className="mini g"><span>Bu oy to‘ladik</span><b>{fmt(x.month_paid)}</b></div>
       <div className="mini"><span>Oxirgi xarid</span><b>{dfmt(x.last_day)}</b></div>
     </div>
-    <div className="two"><Text label="Telefon" type="tel" value={f.phone} onChange={v => setF({ ...f, phone: v })} /><Text label="Nimalar yetkazadi" value={f.note} onChange={v => setF({ ...f, note: v })} /></div>
+    <Phone label="Telefon" value={f.phone} onChange={v => setF({ ...f, phone: v })} /><Text label="Nimalar yetkazadi" value={f.note} onChange={v => setF({ ...f, note: v })} />
     <Sec>Harakatlar</Sec>
     <div>{x.history.map((h, i) => <div className="li" key={i}><div className={'li-ic ' + (h.kind === 'pay' ? 'in' : 'out')}><Icon n={h.kind === 'pay' ? 'wallet' : 'box'} /></div>
       <div className="li-main"><b>{h.title}</b><span>{dfmt(h.day)} · {h.time}{h.kind === 'purchase' ? (h.paid ? ' · ' + fmt(h.paid) + ' naqd to‘landi' : ' · qarzga') : ''}{h.note ? ' · ' + h.note : ''}</span></div>
@@ -213,9 +214,9 @@ export function NewSupplierSheet() {
   return <>
     <h2>Yangi ta’minotchi</h2><div className="subt">Xomashyo yetkazib beruvchi</div>
     <Text label="Nomi" placeholder="Masalan: “Oltin don” MChJ" value={f.name} onChange={v => setF({ ...f, name: v })} />
-    <Text label="Telefon" type="tel" placeholder="+998" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
+    <Phone label="Telefon" value={f.phone} onChange={v => setF({ ...f, phone: v })} />
     <Text label="Nimalar yetkazadi" placeholder="Un, yog‘..." value={f.note} onChange={v => setF({ ...f, note: v })} />
-    <Btns busy={busy} label="Saqlash" disabled={!f.name.trim()} onOk={ok} />
+    <Btns busy={busy} label="Saqlash" disabled={!f.name.trim() || !phoneOk(f.phone)} onOk={ok} />
   </>
 }
 
@@ -260,7 +261,7 @@ export function ProfileSheet() {
   return <>
     <h2>Mening ma’lumotlarim</h2><div className="subt">Ism, kirish telefoni va PIN kod</div>
     <Text label="Ism familiya" value={f.name} onChange={set('name')} />
-    <Text label="Telefon (kirish uchun)" type="tel" placeholder="+998" value={f.phone} onChange={set('phone')} />
+    <Phone label="Telefon (kirish uchun)" value={f.phone} onChange={set('phone')} />
     <Sec>Yangi PIN kod</Sec>
     <div className="small muted" style={{ marginBottom: 8 }}>O‘zgartirmasangiz, bo‘sh qoldiring</div>
     <div className="two"><Text label="Yangi PIN" type="password" inputMode="numeric" maxLength={8} placeholder="4–8 raqam" value={f.new_pin} onChange={digits('new_pin')} />
@@ -269,6 +270,6 @@ export function ProfileSheet() {
     <Sec>Tasdiqlash</Sec>
     <Text label="Joriy PIN kod" type="password" inputMode="numeric" maxLength={8} value={f.current_pin} onChange={digits('current_pin')} />
     <Btns busy={busy} label="Saqlash" onOk={ok}
-      disabled={!f.name.trim() || !f.phone.trim() || f.current_pin.length < 4 || mismatch || (f.new_pin && f.new_pin.length < 4)} />
+      disabled={!f.name.trim() || !f.phone.trim() || !phoneOk(f.phone) || f.current_pin.length < 4 || mismatch || (f.new_pin && f.new_pin.length < 4)} />
   </>
 }

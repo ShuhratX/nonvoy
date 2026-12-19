@@ -4,6 +4,7 @@ import { Shell, HeadBtn } from '../components'
 import { Avatar, Empty, Hero, Icon, Loading, Num, Sec, Spark, Text, agoTxt, dfmt, useApp, useBusy, useLoad } from '../lib'
 import { Btns } from '../sheets/production'
 import { ProfileSheet } from '../sheets/money'
+import { Phone, phoneOk } from '../phone'
 
 const KST = { faol: ['p', 'Faol'], sust: ['w', 'Sust'], off: ['n', 'To‘xtagan'], new: ['z', 'Boshlamagan'], blok: ['n', 'Bloklangan'] }
 const kBadge = s => <span className={'bal ' + KST[s][0]}>{KST[s][1]}</span>
@@ -72,9 +73,9 @@ function NewCompanySheet() {
     <Text label="Manzil" placeholder="Shahar, tuman" value={f.city} onChange={set('city')} />
     <Sec>Korxona admini</Sec>
     <Text label="Ism familiya" value={f.admin_name} onChange={set('admin_name')} />
-    <div className="two"><Text label="Telefon" type="tel" placeholder="+998" value={f.admin_phone} onChange={set('admin_phone')} />
-      <Text label="PIN kod" inputMode="numeric" maxLength={8} placeholder="4 ta raqam" value={f.admin_pin} onChange={v => set('admin_pin')(v.replace(/\D/g, ''))} /></div>
-    <Btns busy={busy} label="Korxonani qo‘shish" disabled={!f.name.trim() || !f.admin_name.trim() || f.admin_pin.length < 4} onOk={ok} />
+    <Phone label="Telefon" value={f.admin_phone} onChange={set('admin_phone')} />
+    <Text label="PIN kod" inputMode="numeric" maxLength={8} placeholder="4–8 ta raqam" value={f.admin_pin} onChange={v => set('admin_pin')(v.replace(/\D/g, ''))} />
+    <Btns busy={busy} label="Korxonani qo‘shish" disabled={!f.name.trim() || !f.admin_name.trim() || !f.admin_phone || !phoneOk(f.admin_phone) || f.admin_pin.length < 4} onOk={ok} />
   </>
 }
 
@@ -112,13 +113,13 @@ function EditCompanySheet({ k }) {
     {k.admin && <>
       <Sec>Korxona admini</Sec>
       <Text label="Ism familiya" value={f.admin_name} onChange={set('admin_name')} />
-      <Text label="Telefon" type="tel" placeholder="+998" value={f.admin_phone} onChange={set('admin_phone')} />
+      <Phone label="Telefon" value={f.admin_phone} onChange={set('admin_phone')} />
       <Sec>PIN kodni tiklash</Sec>
       <div className="small muted" style={{ marginBottom: 8 }}>Admin PIN kodni unutgan bo‘lsa, yangisini kiriting va unga ayting. O‘zgartirmasangiz, bo‘sh qoldiring</div>
       <div className="two"><Text label="Yangi PIN kod" inputMode="numeric" maxLength={8} placeholder="4–8 raqam" value={f.pin} onChange={v => set('pin')(v.replace(/\D/g, ''))} />
         <button type="button" className="ghost" style={{ alignSelf: 'flex-end' }} onClick={gen}>Tasodifiy</button></div>
     </>}
     <Btns busy={busy} label="Saqlash" onOk={ok}
-      disabled={!f.name.trim() || (k.admin && (!f.admin_name.trim() || !f.admin_phone.trim())) || (f.pin && f.pin.length < 4)} />
+      disabled={!f.name.trim() || (k.admin && (!f.admin_name.trim() || !f.admin_phone.trim())) || !phoneOk(f.admin_phone) || (f.pin && f.pin.length < 4)} />
   </>
 }

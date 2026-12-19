@@ -68,7 +68,8 @@ export default function App() {
         {!ready ? <main id="view"><Loading /></main>
           : !me ? <Login demo={demo} onLogin={r => { setMe({ user: r.user, company: r.company }); window.history.replaceState(null, '', '/'); toast('Xush kelibsiz, ' + r.user.name.split(' ')[0]) }} />
             : <RoleRoutes key={me.user.id} role={me.user.role} company={me.company || {}} />}
-        <SheetHost node={sheet} close={() => setSheet(null)} />
+        {/* Chiqilganda oyna yopilish animatsiyasida ham chizilmasin: uning ichi app.me ga tayanadi */}
+        {me && <SheetHost node={sheet} close={() => setSheet(null)} />}
         <Toast t={toastS} />
       </div>
     </BrowserRouter>

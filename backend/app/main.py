@@ -7,11 +7,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import CORS_ORIGINS, FRONTEND_DIST, SECRET_KEY
-from .db import Base, engine
+from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401  jadvallarni ro'yxatga olish
 from .routers import auth, superadmin, company, batches, sales, money
 
 Base.metadata.create_all(engine)
+with SessionLocal() as _db:
+    from .security import migrate_phone_keys
+    migrate_phone_keys(_db)
 
 if SECRET_KEY == "change-me-in-production" and os.getenv("NONVOY_DEMO") != "1":
     logging.getLogger("uvicorn.error").warning("NONVOY_SECRET o‘rnatilmagan! Ishlab chiqarishda albatta o‘zgartiring.")

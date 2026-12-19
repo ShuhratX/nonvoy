@@ -4,6 +4,7 @@ import { api, setToken } from '../api'
 import { Shell, StaffCard, HeadBtn } from '../components'
 import { Avatar, Empty, Hero, Hl, Icon, Loading, Sec, GREEN, debtTag, fmt, som, dfmt, nameMatch, useApp, useLoad } from '../lib'
 import { SellSheet, CustomerSheet, NewCustomerSheet } from '../sheets/sales'
+import { PhoneInput, phoneOk } from '../phone'
 
 // ---------- kirish ----------
 const DEMO = [['Asosiy admin', 'Barcha korxonalar nazorati', '+998 90 999 99 99', '0000'], ['Shuhrat', 'Bifoza non — admin', '+998 90 000 00 01', '1111'],
@@ -16,12 +17,13 @@ export function Login({ onLogin, demo }) {
     if (busy) return
     setErr('')
     if (!ph.trim() || !pn) return setErr('Telefon raqam va PIN kodni kiriting')
+    if (!phoneOk(ph)) return setErr('Telefon raqamni to‘liq kiriting')
     setBusy(true)
     try { const r = await api('/auth/login', { method: 'POST', body: { phone: ph, pin: pn } }); setToken(r.token); onLogin(r) } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return <main id="view"><div className="login"><div className="logo2">N</div><h1>Nonvoy</h1><div className="small muted" style={{ fontWeight: 600 }}>Ishlab chiqarish va savdo hisobi</div>
     <div className="card" style={{ marginTop: 18, textAlign: 'left' }}>
-      <label className="fld" style={{ marginTop: 0 }}><span>Telefon raqam</span><div className="inp"><input type="tel" placeholder="+998 90 123 45 67" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="username" /></div></label>
+      <div className="fld" style={{ marginTop: 0 }}><span>Telefon raqam</span><PhoneInput value={phone} onChange={setPhone} autoComplete="username" /></div>
       <label className="fld"><span>PIN kod</span><div className="inp"><input type="password" inputMode="numeric" maxLength={8} placeholder="••••" value={pin} autoComplete="current-password"
         onChange={e => setPin(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && go()} /></div></label>
       <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginTop: 8, minHeight: 16 }}>{err}</div>
