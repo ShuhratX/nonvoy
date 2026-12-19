@@ -23,7 +23,7 @@ export function Shell({ title, sub, back, logo, right, active, fab, children }) 
       {right}
     </header>
     <main id="view">{children}</main>
-    {fab && <button className="fab" onClick={fab[1]} style={!tabs.length ? { bottom: 24 } : undefined}><Icon n="plus" />{fab[0]}</button>}
+    {fab && <button className="fab" onClick={fab[1]} style={!tabs.length ? { bottom: 'calc(24px + env(safe-area-inset-bottom))' } : undefined}><Icon n="plus" />{fab[0]}</button>}
     {tabs.length > 0 && <nav className="tabbar">{tabs.map(([to, ic, t]) =>
       <button key={to} className={'tab' + (active === to ? ' on' : '') + (to === '/sales' ? ' mid' : '')}
         onClick={() => to === 'prices' ? app.openPrices() : nav(to)}>
