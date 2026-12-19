@@ -17,7 +17,7 @@ DEFAULT_TYPES = [
 def setup_company(db: Session, company: Company) -> dict[str, Material]:
     mats = {}
     for code, name, unit, price in DEFAULT_MATERIALS:
-        m = Material(company_id=company.id, code=code, name=name, unit=unit, price=price)
+        m = Material(company_id=company.id, code=code, name=name, unit=unit, price=price, is_flour=code == "un")
         db.add(m)
         mats[code] = m
     db.flush()

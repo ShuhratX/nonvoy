@@ -32,7 +32,8 @@ def at(d: date, hhmm: str) -> datetime:
 
 
 def create_super(phone: str, pin: str):
-    Base.metadata.create_all(engine)
+    from .migrate import run as migrate
+    migrate()
     with SessionLocal() as db:
         if db.scalar(select(User).where(User.role == SUPER)):
             print("Asosiy admin allaqachon bor")

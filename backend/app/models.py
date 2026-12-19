@@ -71,6 +71,7 @@ class Material(Base):
     name: Mapped[str] = mapped_column(String(80))
     unit: Mapped[str] = mapped_column(String(10), default="kg")  # kg | l | dona
     price: Mapped[int] = mapped_column(Integer, default=0)
+    is_flour: Mapped[bool] = mapped_column(Boolean, default=False)  # un turi (oliy nav, 1-nav, ...)
 
 
 class RecipeItem(Base):
@@ -78,7 +79,7 @@ class RecipeItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     type_id: Mapped[int] = mapped_column(ForeignKey("bread_types.id"), index=True)
     material_id: Mapped[int] = mapped_column(ForeignKey("materials.id"))
-    per: Mapped[str] = mapped_column(String(6))  # kg (1 kg un uchun) | dona (1 non uchun, zuvalada)
+    per: Mapped[str] = mapped_column(String(6))  # kg (1 kg un uchun) | dona (1 non uchun, zuvalada) | un (aralashmadagi ulush)
     qty: Mapped[float] = mapped_column(Float)
 
 

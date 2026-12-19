@@ -44,7 +44,7 @@ def next_no(db: Session, cid: int, day: date) -> int:
 def flour(db: Session, cid: int) -> Material:
     m = db.scalar(select(Material).where(Material.company_id == cid, Material.code == "un"))
     if not m:
-        m = Material(company_id=cid, code="un", name="Un", unit="kg", price=0)
+        m = Material(company_id=cid, code="un", name="Un", unit="kg", price=0, is_flour=True)
         db.add(m)
         db.flush()
     return m
@@ -52,6 +52,19 @@ def flour(db: Session, cid: int) -> Material:
 
 def materials_map(db: Session, cid: int) -> dict[int, Material]:
     return {m.id: m for m in db.scalars(select(Material).where(Material.company_id == cid))}
+
+
+def flour_mix(db: Session, cid: int, bt: BreadType, kg: float) -> list[dict]:
+    """Non turining odatiy un aralashmasi bo'yicha `kg` unni turlarga taqsimlaydi."""
+    mats = materials_map(db, cid)
+    mix = [(r.material_id, r.qty) for r in bt.recipe
+           if r.per == "un" and r.qty > 0 and r.material_id in mats and mats[r.material_id].is_flour]
+    tot = sum(q for _, q in mix)
+    if not tot:
+        return [dict(material_id=flour(db, cid).id, qty=kg)]
+    out = [dict(material_id=mid, qty=round(kg * q / tot, 3)) for mid, q in mix]
+    out[-1]["qty"] = round(kg - sum(x["qty"] for x in out[:-1]), 3)  # yaxlitlashdan keyin ham jami aynan kg
+    return out
 
 
 SUB = {"kg": ("g", 1000), "l": ("ml", 1000), "dona": ("dona", 1)}
@@ -64,17 +77,23 @@ def qty_label(q: float, unit: str) -> str:
 
 
 def default_costs(db: Session, company: Company, bt: BreadType, kg: float, plan: int, crew: list[int],
-                  stage: str, ingredients: list[dict] | None = None) -> list[dict]:
-    """Bosqich uchun xarajatlar ro'yxati (admin o'zgartirishi mumkin)."""
-    mats = materials_map(db, company.id)
+                  stage: str, ingredients: list[dict] | None = None, flours: list[dict] | None = None) -> list[dict]:
+    """Bosqich uchun xarajatlar ro'yxati (admin o'zgartirishi mumkin).
+    flours — xamirdagi un turlari [{material_id, qty}]; berilmasa non turining odatiy aralashmasi olinadi."""
     if stage == "qorish":
-        un = flour(db, company.id)
-        items = [dict(label=f"Un — {kg:g} kg", amount=round(kg * un.price), material_id=un.id, qty=kg)]
+        fl = flours if flours is not None else flour_mix(db, company.id, bt, kg)
+        mats = materials_map(db, company.id)
+        items = []
+        for x in fl:
+            m = mats.get(x["material_id"])
+            if m and x["qty"] > 0:
+                items.append(dict(label=f"{m.name} — {round(x['qty'], 3):g} kg", amount=round(x["qty"] * m.price),
+                                  material_id=m.id, qty=x["qty"]))
         ing = ingredients if ingredients is not None else [
             {"material_id": r.material_id, "qty": r.qty * kg} for r in bt.recipe if r.per == "kg"]
         for x in ing:
             m = mats.get(x["material_id"])
-            if m and x["qty"] > 0:
+            if m and not m.is_flour and x["qty"] > 0:  # un yuqorida alohida hisoblangan
                 items.append(dict(label=f"{m.name} — {qty_label(x['qty'], m.unit)}", amount=round(x["qty"] * m.price),
                                   material_id=m.id, qty=x["qty"]))
         for wid in crew:
@@ -82,6 +101,7 @@ def default_costs(db: Session, company: Company, bt: BreadType, kg: float, plan:
             if w and w.company_id == company.id:
                 items.append(dict(label=f"Ish haqi — {w.name}", amount=w.rate, worker_id=w.id))
         return items
+    mats = materials_map(db, company.id)
     if stage == "oshirish":
         return [dict(label="Issiqlik va elektr", amount=round(kg * company.heat_per_kg))]
     if stage == "zuvala":

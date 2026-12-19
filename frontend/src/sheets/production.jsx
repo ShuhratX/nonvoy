@@ -24,7 +24,7 @@ export const rowsToIng = (rows, mats) => rows.map(r => {
 }).filter(x => x.qty > 0)
 
 export function IngRows({ rows, setRows, mats }) {
-  const opts = mats.filter(m => m.code !== 'un')
+  const opts = mats.filter(m => !m.is_flour)
   const upd = (k, p) => setRows(rows.map(r => r.key === k ? { ...r, ...p } : r))
   return <>{rows.map(r => {
     const m = mats.find(x => x.id === +r.material_id)
@@ -42,12 +42,40 @@ export function crewChips(workers, sel, setSel, admin) {
     onClick={() => setSel(sel.includes(w.id) ? sel.filter(x => x !== w.id) : [...sel, w.id])}>{w.name}{admin && <em> {fmt(w.rate)}</em>}</button>)}</div>
 }
 
+// un turlari qatori (xamirda — kg, retseptda — %)
+export const flourMats = mats => mats.filter(m => m.is_flour)
+export const mainFlour = mats => mats.find(m => m.code === 'un') || flourMats(mats)[0]
+const fRow = (material_id, val) => ({ key: ++rowKey, material_id, val: String(val) })
+/** Non turining odatiy aralashmasi bo'yicha `k` kg unni qatorlarga bo'ladi. */
+export function mixRows(t, k, mats) {
+  const mix = t.recipe.filter(r => r.per === 'un' && mats.some(m => m.id === r.material_id && m.is_flour))
+  const tot = mix.reduce((a, r) => a + r.qty, 0)
+  if (!tot) { const un = mainFlour(mats); return un ? [fRow(un.id, r3(k))] : [] }
+  const rows = mix.map(r => fRow(r.material_id, r3(k * r.qty / tot)))
+  rows[rows.length - 1].val = String(r3(k - rows.slice(0, -1).reduce((a, r) => a + num(r.val), 0)))
+  return rows
+}
+export const sumRows = rows => r3(rows.reduce((a, r) => a + num(r.val), 0))
+
+export function FlourRows({ rows, setRows, mats, pct }) {
+  const fl = flourMats(mats)
+  const upd = (k, p) => setRows(rows.map(r => r.key === k ? { ...r, ...p } : r))
+  const free = fl.find(m => !rows.some(r => +r.material_id === m.id))
+  return <>{rows.map(r => <div className="irow" key={r.key}>
+    <div className="inp" style={{ flex: 1.3 }}><select value={r.material_id} onChange={e => upd(r.key, { material_id: +e.target.value })}>
+      {fl.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
+    <div className="inp" style={{ flex: 1 }}><input type="number" inputMode="decimal" value={r.val} onChange={e => upd(r.key, { val: e.target.value })} /><em>{pct ? '%' : 'kg'}</em></div>
+    {rows.length > 1 ? <button className="rx" onClick={() => setRows(rows.filter(x => x.key !== r.key))} aria-label="O‘chirish">×</button> : <span className="rx" />}
+  </div>)}
+    {free && <a className="lnk" onClick={() => setRows([...rows, fRow(free.id, 0)])}>+ Un turi qo‘shish</a>}</>
+}
+
 // ---------- yangi xamir ----------
 export function NewBatchSheet() {
   const app = useApp(), nav = useNavigate(), admin = app.me.user.role === 'admin'
   const T = useLoad('/types'), Wk = useLoad('/workers'), Mt = useLoad('/materials')
   const [tid, setTid] = useState(null)
-  const [kg, setKg] = useState('50')
+  const [fr, setFr] = useState([])  // un turlari, kg
   const [plan, setPlan] = useState('')
   const [crew, setCrew] = useState(null)
   const [rows, setRows] = useState([])
@@ -56,44 +84,53 @@ export function NewBatchSheet() {
   const [busy, run] = useBusy()
   const types = T.data || [], mats = Mt.data || [], workers = Wk.data || []
   const t = types.find(x => x.id === tid)
+  const kg = sumRows(fr)
+  const flours = fr.map(r => ({ material_id: +r.material_id, qty: num(r.val) })).filter(x => x.qty > 0)
   const resetFor = (tt, k) => {
     setPlan(String(Math.round(k * tt.per_kg)))
     setRows(tt.recipe.filter(r => r.per === 'kg').map(r => mkRow(r.material_id, r.qty * k, mats)))
+    setFr(mixRows(tt, k, mats))
     lastKg.current = k
   }
   useEffect(() => { if (types.length && mats.length && tid == null) { setTid(types[0].id); resetFor(types[0], 50) } }, [types.length, mats.length])
   useEffect(() => { if (Wk.data && crew == null) setCrew(Wk.data.filter(w => w.role !== 'sotuvchi').map(w => w.id)) }, [Wk.data])
   const ing = useMemo(() => rowsToIng(rows, mats), [rows, mats])
   useEffect(() => {
-    if (!admin || !t || !num(kg) || !num(plan)) return
-    const h = setTimeout(() => api('/batches/preview', { method: 'POST', body: { type_id: t.id, kg: num(kg), plan: Math.round(num(plan)), crew: crew || [], ingredients: ing } }).then(setPrev).catch(() => {}), 250)
+    if (!admin || !t || !kg || !num(plan)) return
+    const h = setTimeout(() => api('/batches/preview', { method: 'POST', body: { type_id: t.id, kg, plan: Math.round(num(plan)), crew: crew || [], ingredients: ing, flours } }).then(setPrev).catch(() => {}), 250)
     return () => clearTimeout(h)
-  }, [tid, kg, plan, crew, ing])
+  }, [tid, fr, plan, crew, ing])
   if (!T.data || !Mt.data || !Wk.data) return <Loading />
-  const onKg = v => {
-    setKg(v)
-    const k = num(v)
-    if (t && k) { setPlan(String(Math.round(k * t.per_kg))); if (lastKg.current) setRows(rows.map(r => ({ ...r, val: String(r3(num(r.val) * k / lastKg.current)) }))); lastKg.current = k }
+  // un miqdori o'zgarsa — kutilgan non va retsept jami un bo'yicha qayta hisoblanadi
+  const onFlour = nf => {
+    setFr(nf)
+    const k = sumRows(nf)
+    if (t && k && k !== lastKg.current) { setPlan(String(Math.round(k * t.per_kg))); if (lastKg.current) setRows(rows.map(r => ({ ...r, val: String(r3(num(r.val) * k / lastKg.current)) }))); lastKg.current = k }
   }
+  const single = fr.length === 1 && flourMats(mats).length === 1
   const dona = t ? t.recipe.filter(r => r.per === 'dona') : []
   const ok = () => run(async () => {
-    const b = await api('/batches', { method: 'POST', body: { type_id: tid, kg: num(kg), plan: Math.round(num(plan)), crew: crew || [], ingredients: ing } })
+    const b = await api('/batches', { method: 'POST', body: { type_id: tid, kg, plan: Math.round(num(plan)), crew: crew || [], ingredients: ing, flours } })
     app.sheet.close(); app.bump(); app.toast(`Xamir №${b.label} qorildi`)
     if (admin) nav('/batch/' + b.id)
   })
   return <>
     <h2>Yangi xamir qorish</h2><div className="subt">{admin ? 'Qorish xarajatlari avtomatik hisoblanadi' : 'Xamir ma’lumotlarini kiriting'}</div>
-    <label className="fld"><span>Non turi</span><Seg value={tid} wrap={types.length > 3} onChange={v => { setTid(v); resetFor(types.find(x => x.id === v), num(kg)) }} options={types.map(x => [x.id, x.name])} /></label>
+    <label className="fld"><span>Non turi</span><Seg value={tid} wrap={types.length > 3} onChange={v => { setTid(v); resetFor(types.find(x => x.id === v), kg || 50) }} options={types.map(x => [x.id, x.name])} /></label>
     <label className="fld"><span>Qatnashadigan ishchilar</span>{crewChips(workers, crew || [], setCrew, admin)}</label>
-    <div className="two"><Num label="Un miqdori" value={kg} onChange={onKg} unit="kg" /><Num label="Kutilgan non" value={plan} onChange={setPlan} unit="dona" /></div>
-    <Sec link="Retsept bo‘yicha" onLink={() => t && resetFor(t, num(kg))}>Xamir tarkibi</Sec>
+    {single ? <div className="two"><Num label="Un miqdori" value={fr[0].val} onChange={v => onFlour([{ ...fr[0], val: v }])} unit="kg" /><Num label="Kutilgan non" value={plan} onChange={setPlan} unit="dona" /></div>
+      : <><label className="fld"><span>Un</span></label>
+        <FlourRows rows={fr} setRows={onFlour} mats={mats} />
+        <div className="two"><label className="fld"><span>Jami un</span><div className="inp"><input readOnly value={kg} /><em>kg</em></div></label>
+          <Num label="Kutilgan non" value={plan} onChange={setPlan} unit="dona" /></div></>}
+    <Sec link="Retsept bo‘yicha" onLink={() => t && resetFor(t, kg || 50)}>Xamir tarkibi</Sec>
     <div className="small muted">Un yuqorida. Bu xamir uchun miqdorlarni o‘zgartirish yoki xomashyo qo‘shish mumkin.</div>
     <IngRows rows={rows} setRows={setRows} mats={mats} />
-    <a className="lnk" onClick={() => { const m = mats.find(x => x.code !== 'un'); m && setRows([...rows, mkRow(m.id, 0, mats)]) }}>+ Xomashyo qo‘shish</a>
+    <a className="lnk" onClick={() => { const m = mats.find(x => !x.is_flour); m && setRows([...rows, mkRow(m.id, 0, mats)]) }}>+ Xomashyo qo‘shish</a>
     {dona.length > 0 && <div className="small muted" style={{ marginTop: 6 }}>Zuvalada qo‘shiladi: {dona.map(r => r.name.toLowerCase() + ' ' + gq(r.qty * num(plan), r.unit)).join(', ')}</div>}
     {admin && prev && <Prev rows={[...prev.items.map(x => [x.label, fmt(x.amount)]), ['Qorish xarajati', som(prev.total), { tot: 1, c: 1 }],
       ['1 non tannarxi (hozir)', fmt(prev.total / Math.max(1, num(plan)))], ['Taxminiy yakuniy tannarx', fmt(prev.est_total / Math.max(1, num(plan)))]]} />}
-    <Btns busy={busy} label="Xamir qorildi" icon="dough" disabled={!num(kg) || !num(plan)} onOk={ok} />
+    <Btns busy={busy} label="Xamir qorildi" icon="dough" disabled={!kg || !num(plan)} onOk={ok} />
   </>
 }
 
@@ -217,7 +254,8 @@ export function BatchPriceSheet({ b }) {
 }
 
 // ---------- narxlar va non turlari ----------
-export const recTxt = t => [...t.recipe.filter(r => r.per === 'kg').map(r => r.name.toLowerCase() + ' ' + gq(r.qty, r.unit)),
+export const recTxt = t => [...(t.recipe.filter(r => r.per === 'un').length > 1 ? t.recipe.filter(r => r.per === 'un').map(r => r.name.toLowerCase() + ' ' + Math.round(r.qty * 100) + '%') : []),
+  ...t.recipe.filter(r => r.per === 'kg').map(r => r.name.toLowerCase() + ' ' + gq(r.qty, r.unit)),
   ...t.recipe.filter(r => r.per === 'dona').map(r => r.name.toLowerCase() + ' ' + gq(r.qty, r.unit) + '/dona')].join(', ') || 'belgilanmagan'
 
 export function PricesSheet() {
@@ -260,7 +298,7 @@ export function RecipeSheet({ t }) {
   const app = useApp(), admin = app.me.user.role === 'admin'
   const Mt = useLoad('/materials')
   const [y, setY] = useState(String(t.per_kg))
-  const [rk, setRk] = useState(null), [rd, setRd] = useState(null)
+  const [rk, setRk] = useState(null), [rd, setRd] = useState(null), [rm, setRm] = useState(null)
   const [nm, setNm] = useState({ name: '', unit: 'kg', price: '' })
   const [busy, run] = useBusy()
   const mats = Mt.data || []
@@ -268,40 +306,55 @@ export function RecipeSheet({ t }) {
     if (Mt.data && !rk) {
       setRk(t.recipe.filter(r => r.per === 'kg').map(r => mkRow(r.material_id, r.qty, Mt.data)))
       setRd(t.recipe.filter(r => r.per === 'dona').map(r => mkRow(r.material_id, r.qty, Mt.data)))
+      // un aralashmasi foizda; belgilanmagan bo'lsa — 100% asosiy un
+      const mix = t.recipe.filter(r => r.per === 'un'), tot = mix.reduce((a, r) => a + r.qty, 0), un = mainFlour(Mt.data)
+      setRm(tot ? mix.map(r => fRow(r.material_id, r2(r.qty / tot * 100))) : un ? [fRow(un.id, 100)] : [])
     }
   }, [Mt.data])
   if (!Mt.data || !rk) return <Loading />
   const K = rowsToIng(rk, mats), D = rowsToIng(rd, mats), yy = num(y) || 1
   const pr = id => mats.find(m => m.id === id)?.price || 0
-  const un = mats.find(m => m.code === 'un')
+  const mixTot = sumRows(rm), showMix = flourMats(mats).length > 1 || rm.length > 1
+  const mixBad = rm.length > 0 && Math.abs(mixTot - 100) > 0.5
+  const kgPrice = mixTot ? rm.reduce((a, r) => a + pr(+r.material_id) * num(r.val), 0) / mixTot : (mainFlour(mats)?.price || 0)
   const addMat = () => run(async () => {
     if (!nm.name.trim()) throw new Error('Xomashyo nomini kiriting')
-    const m = await api('/materials', { method: 'POST', body: { name: nm.name.trim(), unit: nm.unit, price: Math.round(num(nm.price)) } })
-    await Mt.reload(); setRk(r => [...r, { key: Date.now(), material_id: m.id, val: '0' }]); setNm({ name: '', unit: 'kg', price: '' }); app.toast(m.name + ' qo‘shildi')
+    const fl = nm.unit === 'un'
+    const m = await api('/materials', { method: 'POST', body: { name: nm.name.trim(), unit: fl ? 'kg' : nm.unit, is_flour: fl, price: Math.round(num(nm.price)) } })
+    await Mt.reload()
+    if (fl) setRm(r => [...r, fRow(m.id, 0)]); else setRk(r => [...r, { key: Date.now(), material_id: m.id, val: '0' }])
+    setNm({ name: '', unit: 'kg', price: '' }); app.toast(m.name + ' qo‘shildi')
   })
   const ok = () => run(async () => {
-    await api('/types/' + t.id, { method: 'PATCH', body: { per_kg: yy, recipe: [...K.map(x => ({ ...x, per: 'kg' })), ...D.map(x => ({ ...x, per: 'dona' }))] } })
+    const M = rm.map(r => ({ material_id: +r.material_id, per: 'un', qty: num(r.val) / 100 })).filter(x => x.qty > 0)
+    await api('/types/' + t.id, { method: 'PATCH', body: { per_kg: yy, recipe: [...M, ...K.map(x => ({ ...x, per: 'kg' })), ...D.map(x => ({ ...x, per: 'dona' }))] } })
     app.sheet.close(); app.bump(); app.toast(t.name + ' retsepti saqlandi')
   })
-  const flour = (un?.price || 0) / yy, kc = K.reduce((a, x) => a + x.qty * pr(x.material_id), 0) / yy, dc = D.reduce((a, x) => a + x.qty * pr(x.material_id), 0)
+  const flour = kgPrice / yy, kc = K.reduce((a, x) => a + x.qty * pr(x.material_id), 0) / yy, dc = D.reduce((a, x) => a + x.qty * pr(x.material_id), 0)
   return <>
     <h2>{t.name} retsepti</h2><div className="subt">Yangi xamirlar shu retsept bo‘yicha hisoblanadi</div>
     <Num label="1 kg undan chiqadigan non" value={y} onChange={setY} unit="dona" />
+    {showMix && <>
+      <Sec>Un aralashmasi</Sec>
+      <div className="small muted">Yangi xamir qorishda un shu ulushlarda taqsimlanadi. Xamirning o‘zida o‘zgartirish mumkin.</div>
+      <FlourRows rows={rm} setRows={setRm} mats={mats} pct />
+      {mixBad && <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginTop: 6 }}>Jami {mixTot}% — 100% bo‘lishi kerak</div>}
+    </>}
     <Sec>1 kg un uchun</Sec>
     <IngRows rows={rk} setRows={setRk} mats={mats} />
-    <a className="lnk" onClick={() => { const m = mats.find(x => x.code !== 'un'); m && setRk([...rk, mkRow(m.id, 0, mats)]) }}>+ Xomashyo qo‘shish</a>
+    <a className="lnk" onClick={() => { const m = mats.find(x => !x.is_flour); m && setRk([...rk, mkRow(m.id, 0, mats)]) }}>+ Xomashyo qo‘shish</a>
     <Sec>1 dona non uchun (zuvalada)</Sec>
     <IngRows rows={rd} setRows={setRd} mats={mats} />
-    <a className="lnk" onClick={() => { const m = mats.find(x => x.code !== 'un'); m && setRd([...rd, mkRow(m.id, 0, mats)]) }}>+ Xomashyo qo‘shish</a>
+    <a className="lnk" onClick={() => { const m = mats.find(x => !x.is_flour); m && setRd([...rd, mkRow(m.id, 0, mats)]) }}>+ Xomashyo qo‘shish</a>
     {admin && <>
       <Sec>Yangi xomashyo turi</Sec>
-      <div className="small muted">Ro‘yxatda yo‘q bo‘lsa (shakar, sut, tuxum…) shu yerda qo‘shing</div>
+      <div className="small muted">Ro‘yxatda yo‘q bo‘lsa (shakar, sut, tuxum, boshqa navdagi un…) shu yerda qo‘shing</div>
       <div className="irow"><div className="inp" style={{ flex: 1.4 }}><input placeholder="Nomi" value={nm.name} onChange={e => setNm({ ...nm, name: e.target.value })} /></div>
-        <div className="inp" style={{ flex: .8 }}><select value={nm.unit} onChange={e => setNm({ ...nm, unit: e.target.value })}><option value="kg">kg</option><option value="l">litr</option><option value="dona">dona</option></select></div></div>
+        <div className="inp" style={{ flex: .8 }}><select value={nm.unit} onChange={e => setNm({ ...nm, unit: e.target.value })}><option value="kg">kg</option><option value="l">litr</option><option value="dona">dona</option><option value="un">un turi (kg)</option></select></div></div>
       <div className="irow"><div className="inp" style={{ flex: 1 }}><input type="number" inputMode="numeric" placeholder="1 birlik narxi" value={nm.price} onChange={e => setNm({ ...nm, price: e.target.value })} /><em>so‘m</em></div>
         <button className="ghost" style={{ width: 'auto', margin: 0, padding: '11px 14px' }} onClick={addMat}>Qo‘shish</button></div>
       <Prev rows={[['Un (1 non uchun)', fmt(flour)], ['Boshqa xomashyo', fmt(kc + dc)], ['1 non xomashyo tannarxi', som(flour + kc + dc), { tot: 1, c: 1 }]]} />
     </>}
-    <Btns busy={busy} label="Retseptni saqlash" onOk={ok} />
+    <Btns busy={busy} label="Retseptni saqlash" disabled={mixBad} onOk={ok} />
   </>
 }

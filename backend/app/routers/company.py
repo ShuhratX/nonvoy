@@ -147,7 +147,7 @@ def types(ctx: Ctx = Depends(any_company_user)):
 
 class RecipeIn(BaseModel):
     material_id: int
-    per: Literal["kg", "dona"]
+    per: Literal["kg", "dona", "un"]  # un — aralashmadagi ulush (0..1)
     qty: float = Field(ge=0)
 
 
@@ -163,7 +163,9 @@ def _set_recipe(ctx: Ctx, bt: BreadType, recipe: list[RecipeIn]):
     mats = S.materials_map(ctx.db, ctx.cid)
     bt.recipe.clear()
     for r in recipe:
-        if r.material_id in mats and mats[r.material_id].code != "un" and r.qty > 0:
+        m = mats.get(r.material_id)
+        # un turlari faqat aralashmada (per="un"), qolgan xomashyo faqat kg/dona bo'yicha
+        if m and r.qty > 0 and (r.per == "un") == m.is_flour:
             bt.recipe.append(RecipeItem(material_id=r.material_id, per=r.per, qty=r.qty))
 
 
@@ -205,29 +207,35 @@ class MaterialIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     unit: Literal["kg", "l", "dona"] = "kg"
     price: int = Field(default=0, ge=0)
+    is_flour: bool | None = None  # un turi (birligi doim kg)
+
+
+def _mat_out(m: Material, admin: bool = True) -> dict:
+    return dict(id=m.id, code=m.code, name=m.name, unit=m.unit, is_flour=m.is_flour, **({"price": m.price} if admin else {}))
 
 
 @router.get("/materials")
 def materials(ctx: Ctx = Depends(any_company_user)):
     S.flour(ctx.db, ctx.cid)
     ctx.db.commit()
-    return [dict(id=m.id, code=m.code, name=m.name, unit=m.unit, **({"price": m.price} if ctx.is_admin else {}))
-            for m in sorted(S.materials_map(ctx.db, ctx.cid).values(), key=lambda m: m.id)]
+    return [_mat_out(m, ctx.is_admin) for m in sorted(S.materials_map(ctx.db, ctx.cid).values(), key=lambda m: m.id)]
 
 
 @router.post("/materials")
 def create_material(data: MaterialIn, ctx: Ctx = Depends(admin_only)):
-    m = Material(company_id=ctx.cid, name=data.name.strip(), unit=data.unit, price=data.price)
+    fl = bool(data.is_flour)
+    m = Material(company_id=ctx.cid, name=data.name.strip(), unit="kg" if fl else data.unit, price=data.price, is_flour=fl)
     ctx.db.add(m)
     ctx.db.commit()
-    return dict(id=m.id, code=m.code, name=m.name, unit=m.unit, price=m.price)
+    return _mat_out(m)
 
 
 @router.patch("/materials/{mid}")
 def patch_material(mid: int, data: MaterialIn, ctx: Ctx = Depends(admin_only)):
     m = S.get_owned(ctx.db, Material, mid, ctx.cid)
     m.name, m.price = data.name.strip(), data.price
-    if m.code != "un":
-        m.unit = data.unit
+    if data.is_flour is not None and m.code != "un":  # asosiy un doim un bo'lib qoladi
+        m.is_flour = data.is_flour
+    m.unit = "kg" if m.is_flour else data.unit
     ctx.db.commit()
-    return dict(id=m.id, code=m.code, name=m.name, unit=m.unit, price=m.price)
+    return _mat_out(m)

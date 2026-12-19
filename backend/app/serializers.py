@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from .models import Batch, User, Sale, Company, STAGES
+from .models import Batch, Material, User, Sale, Company, STAGES
 from . import services as S
 
 ROLE_NAMES = {"xamirchi": "Xamirchi", "zuvalachi": "Zuvalachi", "yopuvchi": "Yopuvchi", "sotuvchi": "Sotuvchi",
@@ -19,6 +19,18 @@ def company_out(c: Company) -> dict:
                 cash_initial=c.cash_initial, heat_per_kg=c.heat_per_kg, gas_per_piece=c.gas_per_piece)
 
 
+def _flours(db: Session, b: Batch) -> list[dict]:
+    """Xamirdagi un turlari: [{name, kg}]."""
+    out: dict[int, dict] = {}
+    for c in b.costs:
+        if c.stage == "qorish" and c.material_id and c.qty:
+            m = db.get(Material, c.material_id)
+            if m and m.is_flour:
+                x = out.setdefault(m.id, dict(name=m.name, kg=0.0))
+                x["kg"] = round(x["kg"] + c.qty, 3)
+    return list(out.values())
+
+
 def batch_out(db: Session, b: Batch, sold: int, admin: bool, company: Company | None = None) -> dict:
     users = {}
     crew = []
@@ -30,7 +42,7 @@ def batch_out(db: Session, b: Batch, sold: int, admin: bool, company: Company | 
     d = dict(id=b.id, no=b.no, part=b.part, label=f"{b.no}{b.part}", day=b.day.isoformat(), type_id=b.type_id,
              type_name=b.type.name, kg=b.kg, plan=b.plan, good=b.good, brak=b.brak, qty=S.batch_qty(b), stage=b.stage,
              next_stage=STAGES[b.stage] if b.stage < 4 else None, times=b.times or {}, price=S.price_of(b),
-             own_price=b.price is not None, sold=sold, left=S.left_of(b, sold), crew=crew)
+             own_price=b.price is not None, sold=sold, left=S.left_of(b, sold), crew=crew, flours=_flours(db, b))
     if admin:
         groups = []
         for st in STAGES:

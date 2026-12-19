@@ -71,7 +71,8 @@ export function BatchPage() {
   let cum = 0
   return <Shell title={'Xamir №' + b.label} sub={dfmt(b.day) + ' · ' + b.type_name} back="/prod" active="/prod">
     <div className="bhero">
-      <div className="row"><div><div style={{ fontSize: 19, fontWeight: 800 }}>Xamir №{b.label}</div><div className="small muted" style={{ fontWeight: 600 }}>{dfmt(b.day)} · {b.type_name} · {b.kg} kg un · {b.stage >= 4 ? b.qty + ' ta sifatli non' : 'reja: ' + b.plan + ' non'}</div></div>{badge(b)}</div>
+      <div className="row"><div><div style={{ fontSize: 19, fontWeight: 800 }}>Xamir №{b.label}</div><div className="small muted" style={{ fontWeight: 600 }}>{dfmt(b.day)} · {b.type_name} · {b.kg} kg un · {b.stage >= 4 ? b.qty + ' ta sifatli non' : 'reja: ' + b.plan + ' non'}</div>
+        {b.flours?.length > 1 && <div className="small muted">{b.flours.map(f => f.name + ' ' + f.kg + ' kg').join(' + ')}</div>}</div>{badge(b)}</div>
       <div className="unitbox"><div><span>1 non tannarxi{b.stage < 4 ? ' (hozircha)' : ''}</span><b>{som(b.unit)}</b></div>
         <div className="r">Jami xarajat<b>{fmt(b.total)}</b>{b.stage < 4 && <div style={{ marginTop: 4 }}>Taxminiy yakuniy: {fmt(est / b.plan)}</div>}</div></div>
       <div className="pricebar"><div><span>Sotuv narxi{b.own_price ? ' · shu xamir uchun' : ''}</span><b>{som(b.price)}</b>

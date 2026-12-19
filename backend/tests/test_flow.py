@@ -220,6 +220,61 @@ def test_foreign_phone_login_and_legacy_keys(env):
     login("+7 701 234 56 78", "2468")
 
 
+def test_flour_mix(env):
+    su = env["su"]
+    c.post("/api/super/companies", headers=su, json=dict(name="Aralash non", admin_name="Olim", admin_phone="+998 99 400 00 01", admin_pin="1234"))
+    ad = login("+998 99 400 00 01", "1234")
+    mats = c.get("/api/materials", headers=ad).json()
+    un = next(m for m in mats if m["code"] == "un")
+    tuz = next(m for m in mats if m["code"] == "tuz")
+    assert un["is_flour"] and not tuz["is_flour"]
+    r = c.post("/api/materials", headers=ad, json=dict(name="Un 1-nav", unit="l", price=5000, is_flour=True))
+    un2 = r.json()
+    assert un2["is_flour"] and un2["unit"] == "kg"
+    obi = next(t for t in c.get("/api/types", headers=ad).json() if t["name"] == "Obi non")
+    keep = [dict(material_id=x["material_id"], per=x["per"], qty=x["qty"]) for x in obi["recipe"]]
+    # aralashma 60/40; un retseptning kg qismiga kirmaydi, tuz esa aralashmaga kirmaydi
+    r = c.patch(f"/api/types/{obi['id']}", headers=ad, json=dict(recipe=keep + [
+        dict(material_id=un["id"], per="un", qty=.6), dict(material_id=un2["id"], per="un", qty=.4),
+        dict(material_id=un2["id"], per="kg", qty=.1), dict(material_id=tuz["id"], per="un", qty=.5)]))
+    mix = [x for x in r.json()["recipe"] if x["per"] == "un"]
+    assert sorted((x["material_id"], x["qty"]) for x in mix) == sorted([(un["id"], .6), (un2["id"], .4)])
+    assert not any(x["material_id"] == un2["id"] and x["per"] == "kg" for x in r.json()["recipe"])
+
+    # un turlari berilmasa — odatiy aralashma
+    b = c.post("/api/batches", headers=ad, json=dict(type_id=obi["id"], kg=50, plan=150)).json()
+    assert b["kg"] == 50 and sorted((f["name"], f["kg"]) for f in b["flours"]) == [("Un", 30), ("Un 1-nav", 20)]
+    flour_cost = sum(i["amount"] for i in b["costs"][0]["items"] if i["label"].startswith("Un"))
+    assert flour_cost == 30 * 6500 + 20 * 5000
+
+    # qo'lda berilgan un turlari: jami kg ularning yig'indisi
+    b = c.post("/api/batches", headers=ad, json=dict(type_id=obi["id"], kg=1, plan=120,
+                                                     flours=[dict(material_id=un["id"], qty=25), dict(material_id=un2["id"], qty=15)])).json()
+    assert b["kg"] == 40 and len(b["flours"]) == 2
+    nxt = c.get(f"/api/batches/{b['id']}/next", headers=ad).json()
+    heat = c.get("/api/auth/me", headers=ad).json()["company"]["heat_per_kg"]
+    assert nxt["items"] == [dict(label="Issiqlik va elektr", amount=round(40 * heat))]  # jami un bo'yicha
+    assert c.post("/api/batches", headers=ad, json=dict(type_id=obi["id"], plan=10, flours=[dict(material_id=tuz["id"], qty=5)])).status_code == 400
+    assert c.post("/api/batches", headers=ad, json=dict(type_id=obi["id"], plan=10, flours=[])).status_code == 400
+
+    stock = {m["name"]: m["stock"] for m in c.get("/api/supply", headers=ad).json()["materials"]}
+    assert stock["Un 1-nav"] == -35
+
+
+def test_migration_adds_flour_column():
+    from sqlalchemy import inspect, text
+    from app import migrate
+    from app.db import engine
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE materials DROP COLUMN is_flour"))
+    assert "is_flour" not in {x["name"] for x in inspect(engine).get_columns("materials")}
+    migrate.run()
+    migrate.run()  # ikkinchi marta ham xatosiz
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT code, is_flour FROM materials")).all()
+    assert rows and all(bool(f) == (code == "un") for code, f in rows)
+
+
 def test_demo_seed_cash_not_negative():  # oxirida turishi kerak: bazani qayta yaratadi
     from datetime import timedelta
     from app import seed, services as S

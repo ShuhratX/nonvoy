@@ -53,13 +53,15 @@ class IngIn(BaseModel):
 
 class NewBatchIn(BaseModel):
     type_id: int
-    kg: float = Field(gt=0, le=10000)
+    kg: float = Field(default=0, ge=0, le=10000)  # flours berilsa, ularning yig'indisi olinadi
     plan: int = Field(gt=0, le=100000)
     crew: list[int] = []
     ingredients: list[IngIn] | None = None
+    flours: list[IngIn] | None = None  # un turlari: [{material_id, qty (kg)}]
 
 
-def _check_new(ctx: Ctx, data: NewBatchIn) -> BreadType:
+def _check_new(ctx: Ctx, data: NewBatchIn) -> tuple[BreadType, float, list[dict] | None]:
+    """Tekshiradi va (non turi, jami un kg, un turlari) qaytaradi."""
     if not _can_stage(ctx, "qorish"):
         raise HTTPException(403, "Xamir qorishga ruxsat yo‘q")
     bt = S.get_owned(ctx.db, BreadType, data.type_id, ctx.cid)
@@ -67,31 +69,40 @@ def _check_new(ctx: Ctx, data: NewBatchIn) -> BreadType:
     for x in data.ingredients or []:
         if x.material_id not in mats:
             raise HTTPException(400, "Noma'lum xomashyo")
+    flours, kg = None, data.kg
+    if data.flours is not None:
+        flours = [x.model_dump() for x in data.flours if x.qty > 0]
+        for x in flours:
+            if x["material_id"] not in mats or not mats[x["material_id"]].is_flour:
+                raise HTTPException(400, "Noma'lum un turi")
+        kg = round(sum(x["qty"] for x in flours), 3)
+    if not 0 < kg <= 10000:
+        raise HTTPException(400, "Un miqdorini kiriting")
     for wid in data.crew:
         S.get_owned(ctx.db, User, wid, ctx.cid)
-    return bt
+    return bt, kg, flours
 
 
 @router.post("/batches/preview")
 def preview(data: NewBatchIn, ctx: Ctx = Depends(admin_only)):
-    bt = _check_new(ctx, data)
+    bt, kg, flours = _check_new(ctx, data)
     ing = [x.model_dump() for x in data.ingredients] if data.ingredients is not None else None
-    items = S.default_costs(ctx.db, ctx.company, bt, data.kg, data.plan, data.crew, "qorish", ing)
-    est = sum(x["amount"] for x in items) + sum(sum(x["amount"] for x in S.default_costs(ctx.db, ctx.company, bt, data.kg, data.plan, [], st)) for st in STAGES[1:])
-    return dict(items=items, total=sum(x["amount"] for x in items), est_total=est)
+    items = S.default_costs(ctx.db, ctx.company, bt, kg, data.plan, data.crew, "qorish", ing, flours)
+    est = sum(x["amount"] for x in items) + sum(sum(x["amount"] for x in S.default_costs(ctx.db, ctx.company, bt, kg, data.plan, [], st)) for st in STAGES[1:])
+    return dict(items=items, total=sum(x["amount"] for x in items), est_total=est, kg=kg)
 
 
 @router.post("/batches")
 def create_batch(data: NewBatchIn, ctx: Ctx = Depends(any_company_user)):
-    bt = _check_new(ctx, data)
+    bt, kg, flours = _check_new(ctx, data)
     db = ctx.db
-    b = Batch(company_id=ctx.cid, day=today(), no=S.next_no(db, ctx.cid, today()), type_id=bt.id, kg=data.kg, plan=data.plan,
+    b = Batch(company_id=ctx.cid, day=today(), no=S.next_no(db, ctx.cid, today()), type_id=bt.id, kg=kg, plan=data.plan,
               crew=data.crew, times={}, created_by=ctx.user.id)
     db.add(b)
     db.flush()
     db.refresh(b)
     ing = [x.model_dump() for x in data.ingredients] if data.ingredients is not None else None
-    S.complete_stage(db, b, "qorish", S.default_costs(db, ctx.company, bt, data.kg, data.plan, data.crew, "qorish", ing))
+    S.complete_stage(db, b, "qorish", S.default_costs(db, ctx.company, bt, kg, data.plan, data.crew, "qorish", ing, flours))
     S.log(db, ctx.cid, ctx.user.id, "batch")
     db.commit()
     db.refresh(b)
